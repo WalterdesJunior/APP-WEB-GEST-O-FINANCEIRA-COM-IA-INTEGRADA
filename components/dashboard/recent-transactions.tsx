@@ -1,0 +1,76 @@
+"use client"
+
+import { ArrowDownLeft, ArrowUpRight } from "lucide-react"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import { categoryLabels, type Transaction } from "@/lib/types"
+import { formatCurrency, formatDate } from "@/lib/store"
+import { cn } from "@/lib/utils"
+import Link from "next/link"
+
+interface RecentTransactionsProps {
+  transactions: Transaction[]
+}
+
+export function RecentTransactions({ transactions }: RecentTransactionsProps) {
+  const recentTransactions = [...transactions]
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    .slice(0, 5)
+
+  return (
+    <Card className="border-border bg-card">
+      <CardHeader className="flex flex-row items-center justify-between">
+        <CardTitle className="text-base font-medium">Transacoes Recentes</CardTitle>
+        <Button variant="ghost" size="sm" asChild>
+          <Link href="/transacoes" className="text-primary hover:text-primary/80">
+            Ver todas
+          </Link>
+        </Button>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-3">
+          {recentTransactions.map((transaction) => (
+            <div
+              key={transaction.id}
+              className="flex items-center justify-between rounded-lg bg-secondary/50 p-3 transition-colors hover:bg-secondary"
+            >
+              <div className="flex items-center gap-3">
+                <div
+                  className={cn(
+                    "flex h-10 w-10 items-center justify-center rounded-full",
+                    transaction.type === "income"
+                      ? "bg-primary/20 text-primary"
+                      : "bg-destructive/20 text-destructive"
+                  )}
+                >
+                  {transaction.type === "income" ? (
+                    <ArrowDownLeft className="h-5 w-5" />
+                  ) : (
+                    <ArrowUpRight className="h-5 w-5" />
+                  )}
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-foreground">
+                    {transaction.description}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {categoryLabels[transaction.category]} • {formatDate(transaction.date)}
+                  </p>
+                </div>
+              </div>
+              <p
+                className={cn(
+                  "text-sm font-semibold",
+                  transaction.type === "income" ? "text-primary" : "text-destructive"
+                )}
+              >
+                {transaction.type === "income" ? "+" : "-"}
+                {formatCurrency(transaction.amount)}
+              </p>
+            </div>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
