@@ -1,0 +1,3 @@
+# Variaveis para testar o Worker localmente (npm run preview).
+# Copie para .dev.vars e preencha. No Cloudflare, cadastre-as no painel.
+AI_GATEWAY_API_KEY=

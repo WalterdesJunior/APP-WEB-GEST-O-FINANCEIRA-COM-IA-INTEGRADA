@@ -28,26 +28,15 @@ os dados ficam sincronizados entre todos os aparelhos em que você entrar com a 
    [`supabase/migrations/001_init.sql`](supabase/migrations/001_init.sql) e clique em **Run**.
    Isso cria as tabelas, as regras de segurança e a sincronização em tempo real.
 3. Em **Authentication → URL Configuration**:
-   - **Site URL**: o endereço do app (ex.: `https://seu-app.vercel.app`; para testar local
+   - **Site URL**: o endereço do app (ex.: `https://fincontrol.SUA-CONTA.workers.dev`; para testar local
      use `http://localhost:3000`)
-   - **Redirect URLs**: adicione `https://seu-app.vercel.app/auth/callback` e
+   - **Redirect URLs**: adicione `https://fincontrol.SUA-CONTA.workers.dev/auth/callback` e
      `http://localhost:3000/auth/callback`
 4. Em **Project Settings → API**, copie a **Project URL** e a chave **anon public**.
 
-### 2. Variáveis de ambiente
+### 2. Rodar no computador (opcional)
 
-Copie `.env.example` para `.env.local` e preencha:
-
-```
-NEXT_PUBLIC_SUPABASE_URL=https://SEU-PROJETO.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=sua-chave-anon-publica
-AI_GATEWAY_API_KEY=sua-chave-do-vercel-ai-gateway
-```
-
-> Sem as variáveis do Supabase o app roda em **modo local**: sem login e com os dados salvos
-> apenas no navegador. Serve para testar, mas não sincroniza entre aparelhos.
-
-### 3. Rodar no computador
+Copie `.env.example` para `.env.local`, preencha e rode:
 
 ```bash
 npm install
@@ -57,14 +46,37 @@ npm run dev
 Abra <http://localhost:3000>. Para testar no celular na mesma rede Wi-Fi, use o IP do computador
 (ex.: `http://192.168.0.10:3000`).
 
-### 4. Publicar (Vercel)
+> Sem as variáveis do Supabase o app roda em **modo local**: sem login e com os dados salvos
+> apenas no navegador. Serve para testar, mas não sincroniza entre aparelhos.
 
-1. Importe este repositório em <https://vercel.com/new>.
-2. Cadastre as mesmas variáveis de ambiente do passo 2 em **Settings → Environment Variables**.
-3. Depois do deploy, atualize a **Site URL** e as **Redirect URLs** no Supabase com o endereço
-   final.
+### 3. Publicar no Cloudflare (Workers)
 
-### 5. Instalar no celular
+O projeto já está configurado para o Cloudflare Workers com o adaptador
+[OpenNext](https://opennext.js.org/cloudflare) (arquivos `wrangler.jsonc` e `open-next.config.ts`).
+Não é preciso criar banco, KV nem R2 no Cloudflare: os dados ficam no Supabase.
+
+1. No painel do Cloudflare: **Workers & Pages → Create → Import a repository** e escolha este
+   repositório do GitHub.
+2. Preencha:
+   - **Project name**: `fincontrol` (precisa ser igual ao `name` do `wrangler.jsonc`)
+   - **Build command**: `npx opennextjs-cloudflare build`
+   - **Deploy command**: `npx opennextjs-cloudflare deploy`
+3. Em **Advanced settings → Build variables**, adicione (são lidas durante o build):
+   - `NEXT_PUBLIC_SUPABASE_URL` = `https://SEU-PROJETO.supabase.co`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY` = chave *publishable* ou *anon* do Supabase
+4. Clique em **Deploy**. O endereço será algo como `https://fincontrol.SUA-CONTA.workers.dev`.
+5. Depois do primeiro deploy, em **Settings → Variables and Secrets** do Worker, adicione o
+   segredo `AI_GATEWAY_API_KEY` (usado pelo Chat IA).
+6. No Supabase, em **Authentication → URL Configuration**, coloque o endereço do Worker em
+   **Site URL** e adicione `https://fincontrol.SUA-CONTA.workers.dev/auth/callback` em
+   **Redirect URLs**.
+
+A cada `push` na branch `main`, o Cloudflare publica a nova versão automaticamente.
+
+Alternativa pelo terminal (depois de `npx wrangler login`): `npm run deploy`.
+Para testar a versão do Cloudflare localmente: `npm run preview`.
+
+### 4. Instalar no celular
 
 - **Android (Chrome)**: abra o site → menu ⋮ → **Instalar app**
 - **iPhone (Safari)**: abra o site → **Compartilhar** → **Adicionar à Tela de Início**
@@ -77,15 +89,15 @@ A página **Configurações** do app também mostra essas instruções.
 | Caminho | O que é |
 | --- | --- |
 | `app/` | Páginas (dashboard, transações, metas, chat, insights, configurações, login, cadastro) |
+| `wrangler.jsonc`, `open-next.config.ts` | Configuração do Cloudflare Workers |
 | `app/api/chat/route.ts` | API do assistente de IA (exige login quando o Supabase está ativo) |
 | `lib/finance-context.tsx` | Camada de dados: lê e grava no Supabase (ou no navegador, no modo local) |
 | `lib/auth-context.tsx` | Sessão do usuário logado |
 | `lib/supabase/` | Clientes do Supabase (navegador e servidor) |
-| `proxy.ts` | Protege as páginas: quem não está logado é levado para `/login` |
 | `supabase/migrations/` | Script SQL do banco de dados |
 | `public/sw.js`, `app/manifest.ts` | Recursos do app instalável (PWA) |
 
 ## Tecnologias
 
 Next.js 16, React 19, TypeScript, Tailwind CSS 4, shadcn/ui, Recharts, Supabase (Auth +
-PostgreSQL + Realtime) e Vercel AI SDK.
+PostgreSQL + Realtime), Vercel AI SDK e Cloudflare Workers (OpenNext).

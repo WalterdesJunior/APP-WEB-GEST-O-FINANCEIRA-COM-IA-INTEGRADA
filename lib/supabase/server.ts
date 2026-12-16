@@ -17,7 +17,7 @@ export async function getSupabaseServerClient() {
             cookieStore.set(name, value, options)
           )
         } catch {
-          // chamado de um Server Component: o proxy ja renova a sessao
+          // chamado de um Server Component: o navegador renova a sessao sozinho
         }
       },
     },

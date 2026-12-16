@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
-import { Analytics } from '@vercel/analytics/next'
 import { AuthProvider } from '@/lib/auth-context'
 import { FinanceProvider } from '@/lib/finance-context'
 import { AppShell } from '@/components/layout/app-shell'
@@ -58,7 +57,6 @@ export default function RootLayout({
         </AuthProvider>
         <Toaster theme="dark" position="top-center" richColors />
         <ServiceWorkerRegister />
-        <Analytics />
       </body>
     </html>
   )

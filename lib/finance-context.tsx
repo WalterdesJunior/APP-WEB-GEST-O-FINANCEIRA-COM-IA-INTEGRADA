@@ -219,7 +219,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
 
     if (cloudEnabled) {
       if (!cloud) {
-        // deslogado: nada para mostrar (o proxy leva para /login)
+        // deslogado: nada para mostrar (o AppShell leva para /login)
         setData({ transactions: [], goals: [] })
         setReady(true)
         return
