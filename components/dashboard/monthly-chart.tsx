@@ -11,13 +11,11 @@ import {
 } from "recharts"
 import { formatCurrency } from "@/lib/store"
 
-const monthlyData = [
-  { month: "Jan", income: 5000, expenses: 3200 },
-  { month: "Fev", income: 5200, expenses: 3400 },
-  { month: "Mar", income: 5800, expenses: 2840 },
-]
+interface MonthlyChartProps {
+  data: { month: string; income: number; expenses: number }[]
+}
 
-export function MonthlyChart() {
+export function MonthlyChart({ data }: MonthlyChartProps) {
   return (
     <Card className="border-border bg-card">
       <CardHeader>
@@ -26,7 +24,7 @@ export function MonthlyChart() {
       <CardContent>
         <div className="h-[200px]">
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={monthlyData}>
+            <AreaChart data={data} margin={{ left: -16, right: 8 }}>
               <defs>
                 <linearGradient id="colorIncome" x1="0" y1="0" x2="0" y2="1">
                   <stop
@@ -63,7 +61,7 @@ export function MonthlyChart() {
                 axisLine={false}
                 tickLine={false}
                 tick={{ fill: "oklch(0.65 0 0)", fontSize: 12 }}
-                tickFormatter={(value) => `${value / 1000}k`}
+                tickFormatter={(value) => (value >= 1000 ? `${value / 1000}k` : `${value}`)}
               />
               <Tooltip
                 content={({ active, payload, label }) => {

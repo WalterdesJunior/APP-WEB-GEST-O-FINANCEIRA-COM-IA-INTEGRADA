@@ -27,17 +27,25 @@ export function GoalsPreview({ goals }: GoalsPreviewProps) {
       </CardHeader>
       <CardContent>
         <div className="space-y-4">
+          {topGoals.length === 0 && (
+            <p className="py-6 text-center text-sm text-muted-foreground">
+              Nenhuma meta criada ainda
+            </p>
+          )}
           {topGoals.map((goal) => {
-            const progress = (goal.currentAmount / goal.targetAmount) * 100
+            const progress = Math.min(
+              goal.targetAmount > 0 ? (goal.currentAmount / goal.targetAmount) * 100 : 0,
+              100
+            )
 
             return (
               <div key={goal.id} className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10">
                       <Target className="h-4 w-4 text-primary" />
                     </div>
-                    <span className="text-sm font-medium text-foreground">
+                    <span className="truncate text-sm font-medium text-foreground">
                       {goal.name}
                     </span>
                   </div>

@@ -135,3 +135,26 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* ---------- Ajustes para celular / app instalado (PWA) ---------- */
+:root {
+  /* Altura ocupada pelo cabecalho + barra inferior no celular */
+  --app-chrome: calc(7.5rem + env(safe-area-inset-top) + env(safe-area-inset-bottom));
+  color-scheme: dark;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --app-chrome: 0px;
+  }
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    overscroll-behavior-y: none;
+  }
+}

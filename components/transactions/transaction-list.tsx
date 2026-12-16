@@ -13,7 +13,7 @@ interface TransactionListProps {
 
 export function TransactionList({ transactions, onDelete }: TransactionListProps) {
   const sortedTransactions = [...transactions].sort(
-    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+    (a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)
   )
 
   if (transactions.length === 0) {
@@ -32,12 +32,12 @@ export function TransactionList({ transactions, onDelete }: TransactionListProps
       {sortedTransactions.map((transaction) => (
         <div
           key={transaction.id}
-          className="flex items-center justify-between rounded-lg bg-card border border-border p-4 transition-colors hover:bg-secondary/50"
+          className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card p-3 transition-colors hover:bg-secondary/50 sm:gap-4 sm:p-4"
         >
-          <div className="flex items-center gap-4">
+          <div className="flex min-w-0 items-center gap-3 sm:gap-4">
             <div
               className={cn(
-                "flex h-12 w-12 items-center justify-center rounded-full",
+                "flex h-10 w-10 shrink-0 items-center justify-center rounded-full sm:h-12 sm:w-12",
                 transaction.type === "income"
                   ? "bg-primary/20 text-primary"
                   : "bg-destructive/20 text-destructive"
@@ -49,20 +49,20 @@ export function TransactionList({ transactions, onDelete }: TransactionListProps
                 <ArrowUpRight className="h-5 w-5" />
               )}
             </div>
-            <div>
-              <p className="font-medium text-foreground">
+            <div className="min-w-0">
+              <p className="truncate font-medium text-foreground">
                 {transaction.description}
               </p>
-              <p className="text-sm text-muted-foreground">
+              <p className="truncate text-sm text-muted-foreground">
                 {categoryLabels[transaction.category]} • {formatDate(transaction.date)}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-4">
             <p
               className={cn(
-                "text-lg font-semibold",
+                "text-sm font-semibold sm:text-lg",
                 transaction.type === "income" ? "text-primary" : "text-destructive"
               )}
             >

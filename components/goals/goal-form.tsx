@@ -34,7 +34,7 @@ export function GoalForm({ onSubmit }: GoalFormProps) {
     if (!name || !targetAmount || !deadline) return
 
     onSubmit({
-      name,
+      name: name.trim(),
       targetAmount: parseFloat(targetAmount),
       currentAmount: parseFloat(currentAmount) || 0,
       deadline,
@@ -55,7 +55,7 @@ export function GoalForm({ onSubmit }: GoalFormProps) {
           Nova Meta
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Nova Meta Financeira</DialogTitle>
         </DialogHeader>
@@ -76,8 +76,9 @@ export function GoalForm({ onSubmit }: GoalFormProps) {
             <Input
               id="targetAmount"
               type="number"
+              inputMode="decimal"
               step="0.01"
-              min="0"
+              min="0.01"
               placeholder="10000,00"
               value={targetAmount}
               onChange={(e) => setTargetAmount(e.target.value)}
@@ -90,6 +91,7 @@ export function GoalForm({ onSubmit }: GoalFormProps) {
             <Input
               id="currentAmount"
               type="number"
+              inputMode="decimal"
               step="0.01"
               min="0"
               placeholder="0,00"

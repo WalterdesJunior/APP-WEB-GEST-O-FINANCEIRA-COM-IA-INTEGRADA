@@ -14,7 +14,7 @@ interface RecentTransactionsProps {
 
 export function RecentTransactions({ transactions }: RecentTransactionsProps) {
   const recentTransactions = [...transactions]
-    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
     .slice(0, 5)
 
   return (
@@ -29,15 +29,20 @@ export function RecentTransactions({ transactions }: RecentTransactionsProps) {
       </CardHeader>
       <CardContent>
         <div className="space-y-3">
+          {recentTransactions.length === 0 && (
+            <p className="py-6 text-center text-sm text-muted-foreground">
+              Nenhuma transacao registrada
+            </p>
+          )}
           {recentTransactions.map((transaction) => (
             <div
               key={transaction.id}
-              className="flex items-center justify-between rounded-lg bg-secondary/50 p-3 transition-colors hover:bg-secondary"
+              className="flex items-center justify-between gap-3 rounded-lg bg-secondary/50 p-3 transition-colors hover:bg-secondary"
             >
-              <div className="flex items-center gap-3">
+              <div className="flex min-w-0 items-center gap-3">
                 <div
                   className={cn(
-                    "flex h-10 w-10 items-center justify-center rounded-full",
+                    "flex h-10 w-10 shrink-0 items-center justify-center rounded-full",
                     transaction.type === "income"
                       ? "bg-primary/20 text-primary"
                       : "bg-destructive/20 text-destructive"
@@ -49,8 +54,8 @@ export function RecentTransactions({ transactions }: RecentTransactionsProps) {
                     <ArrowUpRight className="h-5 w-5" />
                   )}
                 </div>
-                <div>
-                  <p className="text-sm font-medium text-foreground">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-foreground">
                     {transaction.description}
                   </p>
                   <p className="text-xs text-muted-foreground">
@@ -60,7 +65,7 @@ export function RecentTransactions({ transactions }: RecentTransactionsProps) {
               </div>
               <p
                 className={cn(
-                  "text-sm font-semibold",
+                  "shrink-0 text-sm font-semibold",
                   transaction.type === "income" ? "text-primary" : "text-destructive"
                 )}
               >

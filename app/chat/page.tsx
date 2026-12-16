@@ -1,28 +1,46 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { useChat } from "@ai-sdk/react"
 import { DefaultChatTransport } from "ai"
 import { Send, Bot, User, Sparkles } from "lucide-react"
-import { AppSidebar } from "@/components/app-sidebar"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent } from "@/components/ui/card"
-import { ScrollArea } from "@/components/ui/scroll-area"
 import { cn } from "@/lib/utils"
+import { useFinance } from "@/lib/finance-context"
+import { buildFinancialSummary } from "@/lib/store"
 
 const suggestedQuestions = [
   "Como posso comecar a economizar dinheiro?",
   "Qual a diferenca entre poupanca e investimentos?",
   "Como criar um orcamento mensal?",
-  "O que e uma reserva de emergencia?",
+  "Analise meus gastos deste mes",
 ]
 
 export default function ChatPage() {
   const [input, setInput] = useState("")
-  const { messages, sendMessage, status } = useChat({
-    transport: new DefaultChatTransport({ api: "/api/chat" }),
-  })
+  const { transactions, goals } = useFinance()
+  // Resumo financeiro enviado junto com cada pergunta para respostas personalizadas
+  const summaryRef = useRef("")
+  summaryRef.current = useMemo(
+    () => buildFinancialSummary(transactions, goals),
+    [transactions, goals]
+  )
+  const transport = useMemo(
+    () =>
+      new DefaultChatTransport({
+        api: "/api/chat",
+        body: () => ({ financialSummary: summaryRef.current }),
+      }),
+    []
+  )
+  const { messages, sendMessage, status, error } = useChat({ transport })
+  const bottomRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" })
+  }, [messages, status])
 
   const isLoading = status === "streaming" || status === "submitted"
 
@@ -39,10 +57,8 @@ export default function ChatPage() {
   }
 
   return (
-    <div className="flex min-h-screen bg-background">
-      <AppSidebar />
-      <main className="flex flex-1 flex-col overflow-hidden">
-        <header className="border-b border-border p-4">
+      <div className="flex h-[calc(100dvh-var(--app-chrome))] flex-col">
+        <header className="hidden border-b border-border p-4 md:block">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary">
               <Bot className="h-5 w-5 text-primary-foreground" />
@@ -58,9 +74,9 @@ export default function ChatPage() {
           </div>
         </header>
 
-        <ScrollArea className="flex-1 p-4">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
           {messages.length === 0 ? (
-            <div className="flex h-full flex-col items-center justify-center py-12">
+            <div className="flex h-full flex-col items-center justify-center py-6 sm:py-12">
               <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 mb-4">
                 <Sparkles className="h-8 w-8 text-primary" />
               </div>
@@ -71,7 +87,7 @@ export default function ChatPage() {
                 Estou aqui para ajudar voce com suas duvidas sobre financas
                 pessoais, economia e planejamento financeiro.
               </p>
-              <div className="grid gap-2 sm:grid-cols-2 max-w-lg">
+              <div className="grid w-full max-w-lg gap-2 sm:grid-cols-2">
                 {suggestedQuestions.map((question) => (
                   <Button
                     key={question}
@@ -101,7 +117,7 @@ export default function ChatPage() {
                   )}
                   <Card
                     className={cn(
-                      "max-w-[80%]",
+                      "max-w-[85%] gap-0 py-0 sm:max-w-[80%]",
                       message.role === "user"
                         ? "bg-primary text-primary-foreground border-0"
                         : "bg-card border-border"
@@ -135,7 +151,7 @@ export default function ChatPage() {
                   <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary">
                     <Bot className="h-4 w-4 text-primary-foreground" />
                   </div>
-                  <Card className="bg-card border-border">
+                  <Card className="bg-card border-border py-0">
                     <CardContent className="p-3">
                       <div className="flex gap-1">
                         <span className="h-2 w-2 rounded-full bg-muted-foreground animate-bounce [animation-delay:-0.3s]" />
@@ -148,9 +164,16 @@ export default function ChatPage() {
               )}
             </div>
           )}
-        </ScrollArea>
+          {error && (
+            <p className="mx-auto mt-4 max-w-3xl rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+              Nao foi possivel obter resposta do assistente. Verifique a configuracao da IA
+              (AI_GATEWAY_API_KEY) e tente novamente.
+            </p>
+          )}
+          <div ref={bottomRef} />
+        </div>
 
-        <div className="border-t border-border p-4">
+        <div className="border-t border-border bg-background p-3 sm:p-4">
           <form
             onSubmit={handleSubmit}
             className="flex gap-2 max-w-3xl mx-auto"
@@ -168,7 +191,6 @@ export default function ChatPage() {
             </Button>
           </form>
         </div>
-      </main>
-    </div>
+      </div>
   )
 }

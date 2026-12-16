@@ -18,12 +18,12 @@ export function BalanceCard({ balance, income, expenses }: BalanceCardProps) {
 
   return (
     <Card className="relative overflow-hidden border-0 bg-gradient-to-br from-card to-secondary">
-      <CardContent className="p-6">
+      <CardContent className="p-4 sm:p-6">
         <div className="flex items-start justify-between">
-          <div>
+          <div className="min-w-0">
             <p className="text-sm font-medium text-muted-foreground">Saldo Total</p>
-            <div className="mt-2 flex items-center gap-3">
-              <h2 className="text-4xl font-bold tracking-tight text-foreground">
+            <div className="mt-2 flex items-center gap-2 sm:gap-3">
+              <h2 className="text-3xl font-bold tracking-tight sm:text-4xl text-foreground">
                 {showBalance ? formatCurrency(balance) : "R$ ••••••"}
               </h2>
               <Button
@@ -51,31 +51,31 @@ export function BalanceCard({ balance, income, expenses }: BalanceCardProps) {
               {balance >= 0 ? "Saldo positivo" : "Saldo negativo"}
             </p>
           </div>
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
+          <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 sm:flex">
             <Wallet className="h-6 w-6 text-primary" />
           </div>
         </div>
 
-        <div className="mt-6 grid grid-cols-2 gap-4">
-          <div className="flex items-center gap-3 rounded-lg bg-primary/10 p-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/20">
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:mt-6 sm:gap-4">
+          <div className="flex min-w-0 items-center gap-2 rounded-lg bg-primary/10 p-2.5 sm:gap-3 sm:p-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full sm:h-10 sm:w-10 bg-primary/20">
               <TrendingUp className="h-5 w-5 text-primary" />
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-xs text-muted-foreground">Entradas</p>
-              <p className="text-sm font-semibold text-primary">
+              <p className="truncate text-sm font-semibold text-primary">
                 {showBalance ? formatCurrency(income) : "••••"}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 rounded-lg bg-destructive/10 p-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-destructive/20">
+          <div className="flex min-w-0 items-center gap-2 rounded-lg bg-destructive/10 p-2.5 sm:gap-3 sm:p-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full sm:h-10 sm:w-10 bg-destructive/20">
               <TrendingDown className="h-5 w-5 text-destructive" />
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-xs text-muted-foreground">Saidas</p>
-              <p className="text-sm font-semibold text-destructive">
+              <p className="truncate text-sm font-semibold text-destructive">
                 {showBalance ? formatCurrency(expenses) : "••••"}
               </p>
             </div>

@@ -1,43 +1,23 @@
 "use client"
 
-import { useState } from "react"
-import { AppSidebar } from "@/components/app-sidebar"
+import { toast } from "sonner"
+import { PageHeader } from "@/components/layout/page-header"
 import { GoalForm } from "@/components/goals/goal-form"
 import { GoalCard } from "@/components/goals/goal-card"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import type { Goal } from "@/lib/types"
-import { mockGoals, formatCurrency } from "@/lib/store"
+import { useFinance } from "@/lib/finance-context"
+import { formatCurrency } from "@/lib/store"
 import { Target, TrendingUp, Trophy } from "lucide-react"
 
 export default function MetasPage() {
-  const [goals, setGoals] = useState<Goal[]>(mockGoals)
-
-  const handleAddGoal = (data: {
-    name: string
-    targetAmount: number
-    currentAmount: number
-    deadline: string
-  }) => {
-    const newGoal: Goal = {
-      id: Date.now().toString(),
-      ...data,
-      createdAt: new Date().toISOString(),
-    }
-    setGoals([...goals, newGoal])
-  }
-
-  const handleUpdateGoal = (id: string, amount: number) => {
-    setGoals(
-      goals.map((goal) =>
-        goal.id === id
-          ? { ...goal, currentAmount: goal.currentAmount + amount }
-          : goal
-      )
-    )
-  }
+  const { goals, addGoal, depositToGoal, deleteGoal } = useFinance()
 
   const handleDeleteGoal = (id: string) => {
-    setGoals(goals.filter((goal) => goal.id !== id))
+    const goal = goals.find((g) => g.id === id)
+    if (!goal) return
+    if (!window.confirm(`Excluir a meta "${goal.name}"?`)) return
+    void deleteGoal(id)
+    toast("Meta excluida", { description: goal.name })
   }
 
   const totalTarget = goals.reduce((sum, goal) => sum + goal.targetAmount, 0)
@@ -47,24 +27,15 @@ export default function MetasPage() {
   ).length
 
   return (
-    <div className="flex min-h-screen bg-background">
-      <AppSidebar />
-      <main className="flex-1 overflow-auto">
-        <div className="p-8">
-          <header className="mb-8 flex items-center justify-between">
-            <div>
-              <h1 className="text-2xl font-bold text-foreground">
-                Metas Financeiras
-              </h1>
-              <p className="text-muted-foreground">
-                Acompanhe e alcance seus objetivos
-              </p>
-            </div>
-            <GoalForm onSubmit={handleAddGoal} />
-          </header>
+        <div className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
+          <PageHeader
+            title="Metas Financeiras"
+            description="Acompanhe e alcance seus objetivos"
+            action={<GoalForm onSubmit={addGoal} />}
+          />
 
-          <div className="mb-8 grid gap-4 md:grid-cols-3">
-            <Card className="border-border bg-card">
+          <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 md:mb-8 md:grid-cols-3">
+            <Card className="col-span-2 gap-2 border-border bg-card py-4 sm:gap-4 sm:py-6 md:col-span-1">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground">
                   Total em Metas
@@ -72,13 +43,13 @@ export default function MetasPage() {
                 <Target className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <p className="text-2xl font-bold text-foreground">
+                <p className="truncate text-xl font-bold sm:text-2xl text-foreground">
                   {formatCurrency(totalTarget)}
                 </p>
               </CardContent>
             </Card>
 
-            <Card className="border-border bg-card">
+            <Card className="gap-2 border-border bg-card py-4 sm:gap-4 sm:py-6">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground">
                   Total Acumulado
@@ -86,16 +57,16 @@ export default function MetasPage() {
                 <TrendingUp className="h-4 w-4 text-primary" />
               </CardHeader>
               <CardContent>
-                <p className="text-2xl font-bold text-primary">
+                <p className="truncate text-xl font-bold sm:text-2xl text-primary">
                   {formatCurrency(totalCurrent)}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {((totalCurrent / totalTarget) * 100).toFixed(1)}% do total
+                  {totalTarget > 0 ? ((totalCurrent / totalTarget) * 100).toFixed(1) : "0.0"}% do total
                 </p>
               </CardContent>
             </Card>
 
-            <Card className="border-border bg-card">
+            <Card className="gap-2 border-border bg-card py-4 sm:gap-4 sm:py-6">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground">
                   Metas Concluidas
@@ -103,7 +74,7 @@ export default function MetasPage() {
                 <Trophy className="h-4 w-4 text-chart-3" />
               </CardHeader>
               <CardContent>
-                <p className="text-2xl font-bold text-chart-3">
+                <p className="truncate text-xl font-bold sm:text-2xl text-chart-3">
                   {completedGoals}/{goals.length}
                 </p>
               </CardContent>
@@ -121,19 +92,17 @@ export default function MetasPage() {
               </p>
             </div>
           ) : (
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2 md:gap-6 xl:grid-cols-3">
               {goals.map((goal) => (
                 <GoalCard
                   key={goal.id}
                   goal={goal}
-                  onUpdate={handleUpdateGoal}
+                  onUpdate={depositToGoal}
                   onDelete={handleDeleteGoal}
                 />
               ))}
             </div>
           )}
         </div>
-      </main>
-    </div>
   )
 }

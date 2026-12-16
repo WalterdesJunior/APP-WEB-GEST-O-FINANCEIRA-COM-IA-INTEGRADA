@@ -2,48 +2,41 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import {
-  LayoutDashboard,
-  ArrowLeftRight,
-  Target,
-  MessageSquare,
-  Lightbulb,
-  Settings,
-  Wallet,
-} from "lucide-react"
+import { Settings, Wallet } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { isActivePath, navigation } from "@/components/layout/navigation"
+import { UserMenu } from "@/components/layout/user-menu"
 
-const navigation = [
-  { name: "Dashboard", href: "/", icon: LayoutDashboard },
-  { name: "Transacoes", href: "/transacoes", icon: ArrowLeftRight },
-  { name: "Metas", href: "/metas", icon: Target },
-  { name: "Chat IA", href: "/chat", icon: MessageSquare },
-  { name: "Insights", href: "/insights", icon: Lightbulb },
-]
-
-export function AppSidebar() {
+/** Barra lateral exibida em telas medias e grandes (tablet/PC). */
+export function AppSidebar({ className }: { className?: string }) {
   const pathname = usePathname()
 
   return (
-    <aside className="flex h-screen w-64 flex-col bg-sidebar border-r border-sidebar-border">
-      <div className="flex items-center gap-3 px-6 py-6">
+    <aside
+      className={cn(
+        "h-dvh w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar",
+        className
+      )}
+    >
+      <Link href="/" className="flex items-center gap-3 px-6 py-6">
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary">
           <Wallet className="h-5 w-5 text-primary-foreground" />
         </div>
         <div>
-          <h1 className="text-lg font-semibold text-sidebar-foreground">FinControl</h1>
+          <p className="text-lg font-semibold text-sidebar-foreground">FinControl</p>
           <p className="text-xs text-muted-foreground">Controle Financeiro</p>
         </div>
-      </div>
+      </Link>
 
-      <nav className="flex-1 px-3 py-4">
+      <nav className="flex-1 px-3 py-4" aria-label="Navegacao principal">
         <ul className="flex flex-col gap-1">
           {navigation.map((item) => {
-            const isActive = pathname === item.href
+            const isActive = isActivePath(pathname, item.href)
             return (
               <li key={item.name}>
                 <Link
                   href={item.href}
+                  aria-current={isActive ? "page" : undefined}
                   className={cn(
                     "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
                     isActive
@@ -60,10 +53,17 @@ export function AppSidebar() {
         </ul>
       </nav>
 
-      <div className="border-t border-sidebar-border p-4">
+      <div className="space-y-1 border-t border-sidebar-border p-4">
+        <UserMenu variant="sidebar" />
         <Link
           href="/configuracoes"
-          className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
+          aria-current={pathname === "/configuracoes" ? "page" : undefined}
+          className={cn(
+            "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+            pathname === "/configuracoes"
+              ? "bg-sidebar-accent text-sidebar-primary"
+              : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
+          )}
         >
           <Settings className="h-5 w-5" />
           Configuracoes

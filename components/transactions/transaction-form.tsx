@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { Plus, X } from "lucide-react"
+import { Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -20,6 +20,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { categoryLabels, type CategoryType, type TransactionType } from "@/lib/types"
+import { todayISO } from "@/lib/store"
 
 interface TransactionFormProps {
   onSubmit: (transaction: {
@@ -37,15 +38,16 @@ export function TransactionForm({ onSubmit }: TransactionFormProps) {
   const [description, setDescription] = useState("")
   const [amount, setAmount] = useState("")
   const [category, setCategory] = useState<CategoryType>("outros")
-  const [date, setDate] = useState(new Date().toISOString().split("T")[0])
+  const [date, setDate] = useState(todayISO)
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!description || !amount) return
+    const value = parseFloat(amount)
+    if (!description.trim() || !value || value <= 0) return
 
     onSubmit({
-      description,
-      amount: parseFloat(amount),
+      description: description.trim(),
+      amount: value,
       type,
       category,
       date,
@@ -54,7 +56,7 @@ export function TransactionForm({ onSubmit }: TransactionFormProps) {
     setDescription("")
     setAmount("")
     setCategory("outros")
-    setDate(new Date().toISOString().split("T")[0])
+    setDate(todayISO())
     setOpen(false)
   }
 
@@ -80,7 +82,7 @@ export function TransactionForm({ onSubmit }: TransactionFormProps) {
           Nova Transacao
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Nova Transacao</DialogTitle>
         </DialogHeader>
@@ -126,8 +128,9 @@ export function TransactionForm({ onSubmit }: TransactionFormProps) {
             <Input
               id="amount"
               type="number"
+              inputMode="decimal"
               step="0.01"
-              min="0"
+              min="0.01"
               placeholder="0,00"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}

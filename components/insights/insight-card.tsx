@@ -1,6 +1,6 @@
 "use client"
 
-import { AlertTriangle, Lightbulb, Trophy, Clock } from "lucide-react"
+import { AlertTriangle, Lightbulb, Trophy } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import type { Insight } from "@/lib/types"
@@ -38,27 +38,13 @@ export function InsightCard({ insight }: InsightCardProps) {
   const config = insightConfig[insight.type]
   const Icon = config.icon
 
-  const formatRelativeTime = (dateString: string) => {
-    const date = new Date(dateString)
-    const now = new Date()
-    const diffDays = Math.floor(
-      (now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24)
-    )
-
-    if (diffDays === 0) return "Hoje"
-    if (diffDays === 1) return "Ontem"
-    if (diffDays < 7) return `${diffDays} dias atras`
-    if (diffDays < 30) return `${Math.floor(diffDays / 7)} semanas atras`
-    return `${Math.floor(diffDays / 30)} meses atras`
-  }
-
   return (
     <Card className="border-border bg-card overflow-hidden transition-all hover:shadow-lg">
-      <CardContent className="p-6">
+      <CardContent className="p-4 sm:p-6">
         <div className="flex items-start gap-4">
           <div
             className={cn(
-              "flex h-12 w-12 shrink-0 items-center justify-center rounded-xl",
+              "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12",
               config.bgColor
             )}
           >
@@ -67,10 +53,6 @@ export function InsightCard({ insight }: InsightCardProps) {
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-2">
               <Badge variant={config.badgeVariant}>{config.label}</Badge>
-              <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                <Clock className="h-3 w-3" />
-                {formatRelativeTime(insight.createdAt)}
-              </div>
             </div>
             <h3 className="font-semibold text-foreground mb-1">
               {insight.title}

@@ -24,7 +24,7 @@ const insightStyles = {
 }
 
 export function InsightsPreview({ insights }: InsightsPreviewProps) {
-  const topInsights = insights.slice(0, 2)
+  const topInsights = insights.slice(0, 3)
 
   return (
     <Card className="border-border bg-card">

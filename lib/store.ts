@@ -1,4 +1,4 @@
-import type { Transaction, Goal, Insight } from "./types"
+import { categoryLabels, type CategoryType, type Goal, type Insight, type Transaction } from "./types"
 
 // Mock data inicial
 export const mockTransactions: Transaction[] = [
@@ -186,9 +186,211 @@ export function formatCurrency(value: number): string {
   }).format(value)
 }
 
+/** Converte "AAAA-MM-DD" em data local (evita o dia "voltar" por causa do fuso). */
+export function parseLocalDate(date: string): Date {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date)
+  if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+  return new Date(date)
+}
+
+export function todayISO(): string {
+  const d = new Date()
+  const mm = String(d.getMonth() + 1).padStart(2, "0")
+  const dd = String(d.getDate()).padStart(2, "0")
+  return `${d.getFullYear()}-${mm}-${dd}`
+}
+
 export function formatDate(date: string): string {
-  return new Date(date).toLocaleDateString("pt-BR", {
+  return parseLocalDate(date).toLocaleDateString("pt-BR", {
     day: "2-digit",
     month: "short",
   })
+}
+
+const MONTH_LABELS = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"]
+
+/**
+ * Entradas e saidas por mes. Termina no mes da transacao mais recente
+ * (ou no mes atual, se nao houver transacoes) e volta `months` meses.
+ */
+export function getMonthlySummary(
+  transactions: Transaction[],
+  months = 6
+): { month: string; income: number; expenses: number }[] {
+  const latest = transactions.reduce<Date | null>((acc, t) => {
+    const d = parseLocalDate(t.date)
+    return !acc || d > acc ? d : acc
+  }, null)
+  const end = latest ?? new Date()
+
+  const buckets: { key: string; month: string; income: number; expenses: number }[] = []
+  for (let i = months - 1; i >= 0; i--) {
+    const d = new Date(end.getFullYear(), end.getMonth() - i, 1)
+    buckets.push({
+      key: `${d.getFullYear()}-${d.getMonth()}`,
+      month: MONTH_LABELS[d.getMonth()],
+      income: 0,
+      expenses: 0,
+    })
+  }
+  const byKey = new Map(buckets.map((b) => [b.key, b]))
+  for (const t of transactions) {
+    const d = parseLocalDate(t.date)
+    const b = byKey.get(`${d.getFullYear()}-${d.getMonth()}`)
+    if (!b) continue
+    if (t.type === "income") b.income += t.amount
+    else b.expenses += t.amount
+  }
+  return buckets.map(({ month, income, expenses }) => ({ month, income, expenses }))
+}
+
+/** Gera insights a partir dos dados reais do usuario (regras simples, sem chamada externa). */
+export function generateInsights(transactions: Transaction[], goals: Goal[]): Insight[] {
+  const insights: Insight[] = []
+  const now = new Date().toISOString()
+  const income = calculateTotalIncome(transactions)
+  const expenses = calculateTotalExpenses(transactions)
+
+  if (transactions.length === 0) {
+    insights.push({
+      id: "start",
+      type: "tip",
+      title: "Comece registrando suas transacoes",
+      description:
+        "Adicione suas entradas e saidas para receber analises personalizadas sobre seus gastos.",
+      createdAt: now,
+    })
+    return insights
+  }
+
+  if (income > 0) {
+    const savingsRate = (income - expenses) / income
+    if (savingsRate < 0) {
+      insights.push({
+        id: "negative-balance",
+        type: "warning",
+        title: "Voce esta gastando mais do que ganha",
+        description: `Suas saidas superam as entradas em ${formatCurrency(expenses - income)}. Revise os gastos nao essenciais.`,
+        createdAt: now,
+      })
+    } else if (savingsRate >= 0.2) {
+      insights.push({
+        id: "good-savings",
+        type: "achievement",
+        title: `Voce esta guardando ${(savingsRate * 100).toFixed(0)}% da sua renda`,
+        description:
+          "Otimo! Guardar 20% ou mais da renda e uma excelente pratica. Considere direcionar o excedente para suas metas.",
+        createdAt: now,
+      })
+    } else {
+      insights.push({
+        id: "low-savings",
+        type: "tip",
+        title: `Sua taxa de economia e de ${(savingsRate * 100).toFixed(0)}%`,
+        description:
+          "Uma referencia comum e a regra 50/30/20: 50% para necessidades, 30% para desejos e 20% para poupar.",
+        createdAt: now,
+      })
+    }
+  }
+
+  const byCategory = Object.entries(getExpensesByCategory(transactions)).sort(
+    (a, b) => b[1] - a[1]
+  )
+  if (byCategory.length > 0 && expenses > 0) {
+    const [cat, value] = byCategory[0]
+    const share = value / expenses
+    insights.push({
+      id: "top-category",
+      type: share > 0.4 ? "warning" : "tip",
+      title: `${categoryLabels[cat as CategoryType] ?? cat} e sua maior despesa`,
+      description: `Representa ${(share * 100).toFixed(0)}% das suas saidas (${formatCurrency(value)}).${
+        share > 0.4 ? " Vale a pena ver se ha espaco para reduzir." : ""
+      }`,
+      createdAt: now,
+    })
+  }
+
+  const leisure = getExpensesByCategory(transactions).lazer ?? 0
+  if (income > 0 && leisure / income > 0.1) {
+    insights.push({
+      id: "leisure",
+      type: "tip",
+      title: "Revise gastos com lazer e assinaturas",
+      description: `Lazer consome ${((leisure / income) * 100).toFixed(0)}% da sua renda. Assinaturas pouco usadas sao um bom ponto de partida para economizar.`,
+      createdAt: now,
+    })
+  }
+
+  for (const goal of goals) {
+    const progress = goal.targetAmount > 0 ? goal.currentAmount / goal.targetAmount : 0
+    if (progress >= 1) {
+      insights.push({
+        id: `goal-done-${goal.id}`,
+        type: "achievement",
+        title: `Meta "${goal.name}" concluida!`,
+        description: `Parabens! Voce juntou ${formatCurrency(goal.currentAmount)}.`,
+        createdAt: now,
+      })
+    } else if (progress >= 0.5) {
+      insights.push({
+        id: `goal-half-${goal.id}`,
+        type: "achievement",
+        title: `Mais da metade da meta "${goal.name}"`,
+        description: `Voce ja tem ${(progress * 100).toFixed(0)}% do valor. Faltam ${formatCurrency(goal.targetAmount - goal.currentAmount)}.`,
+        createdAt: now,
+      })
+    } else {
+      const deadline = parseLocalDate(goal.deadline)
+      const monthsLeft = Math.max(
+        1,
+        (deadline.getFullYear() - new Date().getFullYear()) * 12 +
+          deadline.getMonth() -
+          new Date().getMonth()
+      )
+      if (deadline > new Date()) {
+        insights.push({
+          id: `goal-plan-${goal.id}`,
+          type: "tip",
+          title: `Plano para "${goal.name}"`,
+          description: `Guardando ${formatCurrency((goal.targetAmount - goal.currentAmount) / monthsLeft)} por mes voce alcanca a meta no prazo.`,
+          createdAt: now,
+        })
+      } else {
+        insights.push({
+          id: `goal-late-${goal.id}`,
+          type: "warning",
+          title: `Prazo da meta "${goal.name}" encerrado`,
+          description: "Considere definir um novo prazo ou ajustar o valor alvo.",
+          createdAt: now,
+        })
+      }
+    }
+  }
+
+  return insights
+}
+
+/** Resumo enviado ao assistente de IA para respostas personalizadas. */
+export function buildFinancialSummary(transactions: Transaction[], goals: Goal[]): string {
+  const income = calculateTotalIncome(transactions)
+  const expenses = calculateTotalExpenses(transactions)
+  const categories = Object.entries(getExpensesByCategory(transactions))
+    .sort((a, b) => b[1] - a[1])
+    .map(([c, v]) => `${categoryLabels[c as CategoryType] ?? c}: ${formatCurrency(v)}`)
+    .join("; ")
+  const goalsText = goals
+    .map(
+      (g) =>
+        `${g.name}: ${formatCurrency(g.currentAmount)} de ${formatCurrency(g.targetAmount)} ate ${g.deadline}`
+    )
+    .join("; ")
+  return [
+    `Total de entradas: ${formatCurrency(income)}`,
+    `Total de saidas: ${formatCurrency(expenses)}`,
+    `Saldo: ${formatCurrency(income - expenses)}`,
+    `Gastos por categoria: ${categories || "nenhum"}`,
+    `Metas: ${goalsText || "nenhuma"}`,
+    `Quantidade de transacoes: ${transactions.length}`,
+  ].join("\n")
 }

@@ -14,7 +14,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import type { Goal } from "@/lib/types"
-import { formatCurrency } from "@/lib/store"
+import { formatCurrency, parseLocalDate } from "@/lib/store"
 import { cn } from "@/lib/utils"
 
 interface GoalCardProps {
@@ -27,17 +27,19 @@ export function GoalCard({ goal, onUpdate, onDelete }: GoalCardProps) {
   const [depositAmount, setDepositAmount] = useState("")
   const [dialogOpen, setDialogOpen] = useState(false)
 
-  const progress = (goal.currentAmount / goal.targetAmount) * 100
+  const progress = goal.targetAmount > 0 ? (goal.currentAmount / goal.targetAmount) * 100 : 0
   const remaining = goal.targetAmount - goal.currentAmount
-  const deadline = new Date(goal.deadline)
+  const deadline = parseLocalDate(goal.deadline)
   const today = new Date()
   const daysRemaining = Math.ceil(
     (deadline.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)
   )
 
-  const handleDeposit = () => {
-    if (!depositAmount) return
-    onUpdate(goal.id, parseFloat(depositAmount))
+  const handleDeposit = (e?: React.FormEvent) => {
+    e?.preventDefault()
+    const value = parseFloat(depositAmount)
+    if (!value || value <= 0) return
+    onUpdate(goal.id, value)
     setDepositAmount("")
     setDialogOpen(false)
   }
@@ -55,14 +57,14 @@ export function GoalCard({ goal, onUpdate, onDelete }: GoalCardProps) {
         )}
         style={{ width: `${Math.min(progress, 100)}%` }}
       />
-      <CardContent className="p-6">
+      <CardContent className="p-4 sm:p-6">
         <div className="flex items-start justify-between">
-          <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10">
               <Target className="h-6 w-6 text-primary" />
             </div>
-            <div>
-              <h3 className="font-semibold text-foreground">{goal.name}</h3>
+            <div className="min-w-0">
+              <h3 className="truncate font-semibold text-foreground">{goal.name}</h3>
               <div className="flex items-center gap-1 text-sm text-muted-foreground">
                 <Calendar className="h-3.5 w-3.5" />
                 <span>
@@ -132,28 +134,31 @@ export function GoalCard({ goal, onUpdate, onDelete }: GoalCardProps) {
             <DialogHeader>
               <DialogTitle>Adicionar ao {goal.name}</DialogTitle>
             </DialogHeader>
-            <div className="space-y-4">
+            <form onSubmit={handleDeposit} className="space-y-4">
               <Input
                 type="number"
+                inputMode="decimal"
+                autoFocus
                 step="0.01"
-                min="0"
+                min="0.01"
                 placeholder="Valor a depositar"
                 value={depositAmount}
                 onChange={(e) => setDepositAmount(e.target.value)}
               />
               <div className="flex gap-2">
                 <Button
+                  type="button"
                   variant="outline"
                   className="flex-1"
                   onClick={() => setDialogOpen(false)}
                 >
                   Cancelar
                 </Button>
-                <Button className="flex-1" onClick={handleDeposit}>
+                <Button type="submit" className="flex-1">
                   Depositar
                 </Button>
               </div>
-            </div>
+            </form>
           </DialogContent>
         </Dialog>
       </CardContent>

@@ -46,8 +46,8 @@ export function ExpenseChart({ data }: ExpenseChartProps) {
         <CardTitle className="text-base font-medium">Gastos por Categoria</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="flex items-center gap-6">
-          <div className="h-[200px] w-[200px]">
+        <div className="flex flex-col items-center gap-6 sm:flex-row">
+          <div className="h-[200px] w-[200px] shrink-0">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
@@ -89,13 +89,13 @@ export function ExpenseChart({ data }: ExpenseChartProps) {
             </ResponsiveContainer>
           </div>
 
-          <div className="flex-1 space-y-2">
-            {chartData.slice(0, 5).map((item, index) => (
+          <div className="w-full flex-1 space-y-2">
+            {[...chartData].sort((a, b) => b.value - a.value).slice(0, 6).map((item, index) => (
               <div key={item.category} className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <div
                     className="h-3 w-3 rounded-full"
-                    style={{ backgroundColor: COLORS[index % COLORS.length] }}
+                    style={{ backgroundColor: COLORS[chartData.indexOf(item) % COLORS.length] }}
                   />
                   <span className="text-sm text-foreground">{item.name}</span>
                 </div>
