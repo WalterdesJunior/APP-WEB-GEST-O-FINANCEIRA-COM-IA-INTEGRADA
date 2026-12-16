@@ -3,7 +3,7 @@
 import { useState } from "react"
 import Link from "next/link"
 import { Loader2, MailCheck } from "lucide-react"
-import { AuthCard, translateAuthError } from "@/components/auth/auth-card"
+import { AuthCard, suggestEmailFix, translateAuthError } from "@/components/auth/auth-card"
 import { LocalModeNotice } from "@/components/auth/local-mode-notice"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -40,6 +40,8 @@ function SignUpForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
+    const fix = suggestEmailFix(email)
+    if (fix) return setError(`Voce quis dizer ${fix}? Corrija o e-mail e tente novamente.`)
     if (password.length < 6) return setError("A senha deve ter pelo menos 6 caracteres.")
     if (password !== confirm) return setError("As senhas nao conferem.")
 
@@ -119,6 +121,18 @@ function SignUpForm() {
       {error && (
         <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
           {error}
+          {suggestEmailFix(email) && (
+            <button
+              type="button"
+              className="mt-2 block font-medium text-primary underline"
+              onClick={() => {
+                setEmail(suggestEmailFix(email) ?? email)
+                setError(null)
+              }}
+            >
+              Usar {suggestEmailFix(email)}
+            </button>
+          )}
         </p>
       )}
       <Button type="submit" className="w-full" disabled={loading}>

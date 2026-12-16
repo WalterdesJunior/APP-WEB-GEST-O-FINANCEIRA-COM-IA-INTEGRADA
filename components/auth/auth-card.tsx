@@ -41,8 +41,42 @@ export function translateAuthError(message: string): string {
   if (m.includes("user already registered")) return "Ja existe uma conta com este e-mail."
   if (m.includes("password should be at least")) return "A senha deve ter pelo menos 6 caracteres."
   if (m.includes("rate limit") || m.includes("too many")) return "Muitas tentativas. Aguarde alguns minutos e tente novamente."
-  if (m.includes("unable to validate email") || m.includes("invalid email")) return "E-mail invalido."
+  if (
+    m.includes("unable to validate email") ||
+    m.includes("invalid email") ||
+    (m.includes("email address") && m.includes("invalid"))
+  )
+    return "E-mail invalido. Confira se foi digitado corretamente."
   if (m.includes("same password") || m.includes("different from the old")) return "A nova senha deve ser diferente da anterior."
   if (m.includes("failed to fetch") || m.includes("network")) return "Sem conexao com o servidor. Verifique sua internet."
   return message
+}
+
+/** Correcoes de erros comuns de digitacao no dominio do e-mail. */
+const DOMAIN_FIXES: Record<string, string> = {
+  "gmail.comm": "gmail.com",
+  "gmail.con": "gmail.com",
+  "gmail.co": "gmail.com",
+  "gmail.cm": "gmail.com",
+  "gmial.com": "gmail.com",
+  "gmai.com": "gmail.com",
+  "gamil.com": "gmail.com",
+  "hotmail.comm": "hotmail.com",
+  "hotmail.con": "hotmail.com",
+  "hotmal.com": "hotmail.com",
+  "hotmail.co": "hotmail.com",
+  "outlook.comm": "outlook.com",
+  "outlook.con": "outlook.com",
+  "yahoo.comm": "yahoo.com",
+  "yahoo.con": "yahoo.com",
+  "icloud.comm": "icloud.com",
+  "icloud.con": "icloud.com",
+}
+
+/** Retorna o e-mail corrigido se o dominio parecer digitado errado; senao, null. */
+export function suggestEmailFix(email: string): string | null {
+  const [user, domain] = email.trim().toLowerCase().split("@")
+  if (!user || !domain) return null
+  const fixed = DOMAIN_FIXES[domain]
+  return fixed ? `${user}@${fixed}` : null
 }
