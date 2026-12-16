@@ -1,10 +1,35 @@
-import { getSupabaseServerClient } from "@/lib/supabase/server"
+import { getCloudflareContext } from "@opennextjs/cloudflare"
 import {
   consumeStream,
   convertToModelMessages,
   streamText,
-  UIMessage,
+  type LanguageModel,
+  type UIMessage,
 } from "ai"
+import { createWorkersAI } from "workers-ai-provider"
+import { getSupabaseServerClient } from "@/lib/supabase/server"
+
+/** Modelo de IA do Cloudflare usado quando nao ha chave do Vercel AI Gateway. */
+const WORKERS_AI_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+
+type WorkersAIBinding = Parameters<typeof createWorkersAI>[0]["binding"]
+
+/**
+ * Escolhe a IA do chat:
+ * 1. Vercel AI Gateway, se a chave AI_GATEWAY_API_KEY estiver cadastrada;
+ * 2. senao, Workers AI (IA do proprio Cloudflare, sem chave).
+ */
+function getChatModel(): LanguageModel | null {
+  if (process.env.AI_GATEWAY_API_KEY) return "openai/gpt-5-mini"
+  try {
+    const { env } = getCloudflareContext()
+    const binding = (env as unknown as { AI?: WorkersAIBinding }).AI
+    if (binding) return createWorkersAI({ binding })(WORKERS_AI_MODEL)
+  } catch {
+    // fora do Cloudflare (ex.: npm run dev sem login no wrangler)
+  }
+  return null
+}
 
 export const maxDuration = 30
 
@@ -44,8 +69,16 @@ export async function POST(req: Request) {
     ? `${SYSTEM_PROMPT}\n\nResumo financeiro atual do usuario:\n${summary}`
     : SYSTEM_PROMPT
 
+  const model = getChatModel()
+  if (!model) {
+    return new Response(
+      "IA nao configurada: publique no Cloudflare (Workers AI) ou cadastre AI_GATEWAY_API_KEY.",
+      { status: 503 }
+    )
+  }
+
   const result = streamText({
-    model: "openai/gpt-5-mini",
+    model,
     system,
     messages: await convertToModelMessages(messages),
     abortSignal: req.signal,

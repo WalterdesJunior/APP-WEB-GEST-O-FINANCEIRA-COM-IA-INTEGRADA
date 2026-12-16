@@ -65,8 +65,9 @@ Não é preciso criar banco, KV nem R2 no Cloudflare: os dados ficam no Supabase
    - `NEXT_PUBLIC_SUPABASE_URL` = `https://SEU-PROJETO.supabase.co`
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY` = chave *publishable* ou *anon* do Supabase
 4. Clique em **Deploy**. O endereço será algo como `https://fincontrol.SUA-CONTA.workers.dev`.
-5. Depois do primeiro deploy, em **Settings → Variables and Secrets** do Worker, adicione o
-   segredo `AI_GATEWAY_API_KEY` (usado pelo Chat IA).
+5. O **Chat IA** usa o Workers AI (IA do próprio Cloudflare, com cota gratuita diária) e
+   funciona sem configurar nada. Opcional: para usar outro modelo pelo Vercel AI Gateway,
+   cadastre o segredo `AI_GATEWAY_API_KEY` em **Settings → Variables and Secrets** do Worker.
 6. No Supabase, em **Authentication → URL Configuration**, coloque o endereço do Worker em
    **Site URL** e adicione `https://fincontrol.SUA-CONTA.workers.dev/auth/callback` em
    **Redirect URLs**.

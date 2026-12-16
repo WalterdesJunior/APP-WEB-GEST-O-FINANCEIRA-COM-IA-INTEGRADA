@@ -166,8 +166,8 @@ export default function ChatPage() {
           )}
           {error && (
             <p className="mx-auto mt-4 max-w-3xl rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
-              Nao foi possivel obter resposta do assistente. Verifique a configuracao da IA
-              (AI_GATEWAY_API_KEY) e tente novamente.
+              Nao foi possivel obter resposta do assistente agora. Tente novamente em
+              alguns instantes.
             </p>
           )}
           <div ref={bottomRef} />

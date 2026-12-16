@@ -8,6 +8,10 @@
   // Mantem o endereco https://fincontrol.<subdominio>.workers.dev ativo a cada deploy
   "workers_dev": true,
   "preview_urls": false,
+  // IA do Cloudflare (Workers AI), usada pelo Chat IA. Tem cota gratuita diaria.
+  "ai": {
+    "binding": "AI"
+  },
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
