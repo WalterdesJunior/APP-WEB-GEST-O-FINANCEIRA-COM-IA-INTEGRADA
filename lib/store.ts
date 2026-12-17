@@ -421,6 +421,13 @@ export function buildFinancialSummary(transactions: Transaction[], goals: Goal[]
     `Mes atual - saidas: ${formatCurrency(expenses)}`,
     `Mes atual - sobra: ${formatCurrency(income - expenses)}`,
     `Gastos do mes por categoria: ${categories || "nenhum"}`,
+    `Contas do mes ainda nao pagas: ${
+      monthTx
+        .filter((t) => t.type === "expense" && t.paid === false)
+        .map((t) => `${t.description} ${formatCurrency(t.amount)} (dia ${Number(t.date.slice(8, 10))})`)
+        .slice(0, 15)
+        .join("; ") || "nenhuma"
+    }`,
     `Saldo acumulado ate hoje: ${formatCurrency(calculateBalance(pastTx))}`,
     `Ja lancado nos proximos meses: ${upcoming.join("; ") || "nada"}`,
     `Compras parceladas ainda em andamento: ${activeInstallments}`,

@@ -31,7 +31,9 @@ os dados ficam sincronizados entre todos os aparelhos em que você entrar com a 
    [`supabase/migrations/002_chat_limite.sql`](supabase/migrations/002_chat_limite.sql)
    (limite diário de mensagens no Chat IA) e
    [`supabase/migrations/003_parcelas.sql`](supabase/migrations/003_parcelas.sql)
-   (compras parceladas e entradas que se repetem todo mês).
+   (compras parceladas e entradas que se repetem todo mês) e
+   [`supabase/migrations/004_pago.sql`](supabase/migrations/004_pago.sql)
+   (marcar contas como pagas e contas fixas mensais).
 3. Em **Authentication → URL Configuration**:
    - **Site URL**: o endereço do app (ex.: `https://fincontrol.SUA-CONTA.workers.dev`; para testar local
      use `http://localhost:3000`)

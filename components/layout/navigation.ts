@@ -1,5 +1,5 @@
 import {
-  ArrowLeftRight,
+  CalendarCheck,
   LayoutDashboard,
   Lightbulb,
   MessageSquare,
@@ -8,7 +8,7 @@ import {
 
 export const navigation = [
   { name: "Dashboard", short: "Inicio", href: "/", icon: LayoutDashboard },
-  { name: "Transacoes", short: "Transacoes", href: "/transacoes", icon: ArrowLeftRight },
+  { name: "Controle do mes", short: "Mes", href: "/transacoes", icon: CalendarCheck },
   { name: "Metas", short: "Metas", href: "/metas", icon: Target },
   { name: "Chat IA", short: "Chat IA", href: "/chat", icon: MessageSquare },
   { name: "Insights", short: "Insights", href: "/insights", icon: Lightbulb },

@@ -3,7 +3,7 @@
 import { useMemo } from "react"
 import { BalanceCard } from "@/components/dashboard/balance-card"
 import { ExpenseChart } from "@/components/dashboard/expense-chart"
-import { MonthlyChart } from "@/components/dashboard/monthly-chart"
+import { MonthlyChart, type MonthBar } from "@/components/dashboard/monthly-chart"
 import { RecentTransactions } from "@/components/dashboard/recent-transactions"
 import { GoalsPreview } from "@/components/dashboard/goals-preview"
 import { InsightsPreview } from "@/components/dashboard/insights-preview"
@@ -12,7 +12,7 @@ import { MonthPicker } from "@/components/month/month-picker"
 import { TransactionForm } from "@/components/transactions/transaction-form"
 import { useFinance } from "@/lib/finance-context"
 import { useMonth } from "@/lib/month-context"
-import { monthLabel, monthOf } from "@/lib/month"
+import { monthLabel, monthOf, monthShortLabel, shiftMonth } from "@/lib/month"
 import {
   calculateBalance,
   calculateTotalIncome,
@@ -20,12 +20,11 @@ import {
   formatCurrency,
   generateInsights,
   getExpensesByCategory,
-  getMonthlySummary,
 } from "@/lib/store"
 
 export default function DashboardPage() {
   const { transactions, goals, addTransaction } = useFinance()
-  const { month } = useMonth()
+  const { month, setMonth } = useMonth()
 
   const summary = useMemo(() => {
     const monthTx = transactions.filter((t) => monthOf(t.date) === month)
@@ -38,7 +37,20 @@ export default function DashboardPage() {
       expenses: calculateTotalExpenses(monthTx),
       accumulated: calculateBalance(untilMonth),
       byCategory: getExpensesByCategory(monthTx),
-      monthly: getMonthlySummary(transactions, 6, month),
+      // 2 meses antes e 3 depois do mes escolhido (mostra as contas ja anotadas)
+      monthly: Array.from({ length: 6 }, (_, i): MonthBar => {
+        const key = shiftMonth(month, i - 2)
+        const tx = transactions.filter((t) => monthOf(t.date) === key)
+        return {
+          key,
+          label: monthShortLabel(key),
+          income: calculateTotalIncome(tx),
+          expenses: calculateTotalExpenses(tx),
+        }
+      }),
+      toPay: monthTx
+        .filter((t) => t.type === "expense" && t.paid === false)
+        .reduce((s, t) => s + t.amount, 0),
       insights: generateInsights(monthTx, goals),
     }
   }, [transactions, goals, month])
@@ -62,7 +74,9 @@ export default function DashboardPage() {
             balance={summary.balance}
             income={summary.income}
             expenses={summary.expenses}
-            footnote={`Acumulado ate ${name}: ${formatCurrency(summary.accumulated)}`}
+            footnote={`Acumulado ate ${name}: ${formatCurrency(summary.accumulated)}${
+              summary.toPay > 0 ? ` · Falta pagar: ${formatCurrency(summary.toPay)}` : ""
+            }`}
           />
         </div>
         <div className="lg:col-span-1">
@@ -72,7 +86,7 @@ export default function DashboardPage() {
 
       <div className="mt-4 grid gap-4 md:mt-6 md:gap-6 xl:grid-cols-2">
         <ExpenseChart data={summary.byCategory} />
-        <MonthlyChart data={summary.monthly} />
+        <MonthlyChart data={summary.monthly} selected={month} onSelect={setMonth} />
       </div>
 
       <div className="mt-4 grid gap-4 md:mt-6 md:gap-6 xl:grid-cols-2">

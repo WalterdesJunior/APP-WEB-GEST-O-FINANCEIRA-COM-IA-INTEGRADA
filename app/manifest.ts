@@ -20,7 +20,7 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: '/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
     shortcuts: [
-      { name: 'Transacoes', url: '/transacoes', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
+      { name: 'Controle do mes', url: '/transacoes', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
       { name: 'Chat IA', url: '/chat', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
     ],
   }

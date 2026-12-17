@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { ArrowDownLeft, ArrowUpRight, Repeat, Trash2 } from "lucide-react"
+import { Check, Repeat, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   AlertDialog,
@@ -13,34 +13,40 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { categoryLabels, type Transaction } from "@/lib/types"
-import { formatCurrency, formatDate } from "@/lib/store"
+import { formatCurrency, parseLocalDate, todayISO } from "@/lib/store"
 import { cn } from "@/lib/utils"
 
 interface TransactionListProps {
   transactions: Transaction[]
   onDelete: (transaction: Transaction) => void
   onDeleteGroup: (transaction: Transaction) => void
+  /** Marca/desmarca como pago (o "OK" da planilha) */
+  onTogglePaid: (transaction: Transaction) => void
   emptyText?: string
 }
 
-/** "Parcela 2/3" (gasto) ou "Mensal 2/12" (entrada que se repete) */
+/** "Parcela 2/3" (compra parcelada) ou "Mensal 2/12" (conta fixa / renda todo mes) */
 export function installmentLabel(t: Transaction): string | null {
   if (!t.installmentGroup || !t.installmentNumber || !t.installmentTotal) return null
-  const prefix = t.type === "income" ? "Mensal" : "Parcela"
-  return `${prefix} ${t.installmentNumber}/${t.installmentTotal}`
+  const mensal = t.recurrence === "mensal" || (!t.recurrence && t.type === "income")
+  return `${mensal ? "Mensal" : "Parcela"} ${t.installmentNumber}/${t.installmentTotal}`
 }
+
+export const isPaid = (t: Transaction) => t.paid !== false
+
+/** Ordem da planilha: por dia do mes, depois pela ordem em que foi lancado. */
+export const byDay = (a: Transaction, b: Transaction) =>
+  a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt)
 
 export function TransactionList({
   transactions,
   onDelete,
   onDeleteGroup,
-  emptyText = "Nenhuma transacao neste mes",
+  onTogglePaid,
+  emptyText = "Nada lancado",
 }: TransactionListProps) {
   const [pending, setPending] = useState<Transaction | null>(null)
-
-  const sortedTransactions = [...transactions].sort(
-    (a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)
-  )
+  const today = todayISO()
 
   const askDelete = (t: Transaction) => {
     if (t.installmentGroup) setPending(t)
@@ -49,74 +55,99 @@ export function TransactionList({
 
   if (transactions.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border py-12 text-center">
-        <p className="text-muted-foreground">{emptyText}</p>
-        <p className="text-sm text-muted-foreground">Use os botoes Recebi ou Gastei para lancar</p>
-      </div>
+      <p className="rounded-lg border border-dashed border-border py-6 text-center text-sm text-muted-foreground">
+        {emptyText}
+      </p>
     )
   }
+
+  const isMensal = pending?.recurrence === "mensal" || pending?.type === "income"
 
   return (
     <>
       <div className="space-y-2">
-        {sortedTransactions.map((transaction) => {
-          const label = installmentLabel(transaction)
+        {[...transactions].sort(byDay).map((t) => {
+          const label = installmentLabel(t)
+          const paid = isPaid(t)
+          const income = t.type === "income"
+          const late = !paid && t.date < today
+          const day = parseLocalDate(t.date).getDate()
           return (
             <div
-              key={transaction.id}
+              key={t.id}
               data-testid="transaction-item"
-              className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card p-3 transition-colors hover:bg-secondary/50 sm:gap-4 sm:p-4"
+              className={cn(
+                "flex items-center justify-between gap-2 rounded-lg border bg-card p-2.5 transition-colors sm:gap-4 sm:p-3",
+                late ? "border-destructive/50" : "border-border"
+              )}
             >
-              <div className="flex min-w-0 items-center gap-3 sm:gap-4">
-                <div
+              <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={paid}
+                  aria-label={`${paid ? "Desmarcar" : "Marcar"} ${t.description} como ${income ? "recebido" : "pago"}`}
+                  onClick={() => onTogglePaid(t)}
                   className={cn(
-                    "flex h-10 w-10 shrink-0 items-center justify-center rounded-full sm:h-12 sm:w-12",
-                    transaction.type === "income"
-                      ? "bg-primary/20 text-primary"
-                      : "bg-destructive/20 text-destructive"
+                    "flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 transition-colors",
+                    paid
+                      ? income
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-primary bg-primary/90 text-primary-foreground"
+                      : "border-muted-foreground/50 text-transparent hover:border-primary hover:text-primary/50"
                   )}
                 >
-                  {transaction.type === "income" ? (
-                    <ArrowDownLeft className="h-5 w-5" />
-                  ) : (
-                    <ArrowUpRight className="h-5 w-5" />
-                  )}
+                  <Check className="h-5 w-5" strokeWidth={3} />
+                </button>
+                <div className="flex h-9 w-9 shrink-0 flex-col items-center justify-center rounded-md bg-secondary leading-none">
+                  <span className="text-[10px] uppercase text-muted-foreground">dia</span>
+                  <span className="text-sm font-semibold text-foreground">{day}</span>
                 </div>
                 <div className="min-w-0">
-                  <p className="truncate font-medium text-foreground">{transaction.description}</p>
-                  <p className="flex flex-wrap items-center gap-x-1 text-sm text-muted-foreground">
-                    <span>
-                      {categoryLabels[transaction.category] ?? transaction.category} •{" "}
-                      {formatDate(transaction.date)}
-                    </span>
+                  <p className={cn("truncate font-medium", paid ? "text-foreground" : "text-foreground/90")}>
+                    {t.description}
+                  </p>
+                  <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
+                    <span>{categoryLabels[t.category] ?? t.category}</span>
                     {label && (
-                      <span className="inline-flex items-center gap-1 rounded bg-secondary px-1.5 py-0.5 text-xs font-medium text-foreground">
+                      <span className="inline-flex items-center gap-1 rounded bg-secondary px-1.5 py-0.5 font-medium text-foreground">
                         <Repeat className="h-3 w-3" />
                         {label}
+                      </span>
+                    )}
+                    {!paid && (
+                      <span
+                        className={cn(
+                          "rounded px-1.5 py-0.5 font-medium",
+                          late ? "bg-destructive/20 text-destructive" : "bg-amber-500/15 text-amber-400"
+                        )}
+                      >
+                        {late ? "Atrasada" : income ? "A receber" : "A pagar"}
                       </span>
                     )}
                   </p>
                 </div>
               </div>
 
-              <div className="flex shrink-0 items-center gap-1 sm:gap-4">
+              <div className="flex shrink-0 items-center gap-0.5 sm:gap-3">
                 <p
                   className={cn(
-                    "text-sm font-semibold sm:text-lg",
-                    transaction.type === "income" ? "text-primary" : "text-destructive"
+                    "text-sm font-semibold sm:text-base",
+                    income ? "text-primary" : "text-destructive",
+                    !paid && "opacity-70"
                   )}
                 >
-                  {transaction.type === "income" ? "+" : "-"}
-                  {formatCurrency(transaction.amount)}
+                  {income ? "+" : "-"}
+                  {formatCurrency(t.amount)}
                 </p>
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="text-muted-foreground hover:text-destructive"
-                  onClick={() => askDelete(transaction)}
+                  className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                  onClick={() => askDelete(t)}
                 >
                   <Trash2 className="h-4 w-4" />
-                  <span className="sr-only">Excluir {transaction.description}</span>
+                  <span className="sr-only">Excluir {t.description}</span>
                 </Button>
               </div>
             </div>
@@ -129,7 +160,7 @@ export function TransactionList({
           <AlertDialogHeader>
             <AlertDialogTitle>Excluir &quot;{pending?.description}&quot;?</AlertDialogTitle>
             <AlertDialogDescription>
-              {pending?.type === "income"
+              {isMensal
                 ? `Este lancamento se repete por ${pending?.installmentTotal} meses.`
                 : `Esta compra foi parcelada em ${pending?.installmentTotal}x.`}{" "}
               Quer apagar so este mes ou todos?
@@ -153,7 +184,7 @@ export function TransactionList({
                 setPending(null)
               }}
             >
-              {pending?.type === "income" ? "Todos os meses" : "Todas as parcelas"}
+              {isMensal ? "Todos os meses" : "Todas as parcelas"}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -7,6 +7,8 @@ export type CategoryType =
   | "lazer"
   | "saude"
   | "educacao"
+  | "cartao"
+  | "contas"
   | "salario"
   | "comissao"
   | "extra"
@@ -27,6 +29,10 @@ export interface Transaction {
   installmentNumber?: number | null
   /** Quantidade total de parcelas */
   installmentTotal?: number | null
+  /** "parcela" = compra parcelada; "mensal" = conta fixa / renda que se repete */
+  recurrence?: "parcela" | "mensal" | null
+  /** false = ainda nao foi pago (ou recebido). Ausente = pago. */
+  paid?: boolean
 }
 
 export interface Goal {
@@ -53,6 +59,8 @@ export const categoryLabels: Record<CategoryType, string> = {
   lazer: "Lazer",
   saude: "Saude",
   educacao: "Educacao",
+  cartao: "Cartao de credito",
+  contas: "Contas fixas",
   salario: "Salario",
   comissao: "Comissao",
   extra: "Renda extra",
@@ -67,6 +75,8 @@ export const categoryColors: Record<CategoryType, string> = {
   lazer: "hsl(var(--chart-4))",
   saude: "hsl(var(--chart-5))",
   educacao: "hsl(var(--chart-1))",
+  cartao: "hsl(var(--chart-2))",
+  contas: "hsl(var(--chart-3))",
   salario: "hsl(var(--chart-2))",
   comissao: "hsl(var(--chart-4))",
   extra: "hsl(var(--chart-5))",

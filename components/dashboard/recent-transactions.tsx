@@ -28,7 +28,7 @@ export function RecentTransactions({
         <CardTitle className="text-base font-medium">{title}</CardTitle>
         <Button variant="ghost" size="sm" asChild>
           <Link href="/transacoes" className="text-primary hover:text-primary/80">
-            Ver todas
+            Ver mes
           </Link>
         </Button>
       </CardHeader>

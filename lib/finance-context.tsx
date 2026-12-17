@@ -12,7 +12,7 @@ import {
 import { toast } from "sonner"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { CategoryType, Goal, Transaction, TransactionType } from "./types"
-import { mockGoals, mockTransactions } from "./store"
+import { mockGoals, mockTransactions, todayISO } from "./store"
 import { useAuth } from "./auth-context"
 import { getSupabaseBrowserClient } from "./supabase/client"
 import { addMonthsToDate, splitInstallments } from "./month"
@@ -34,7 +34,12 @@ export interface FinanceData {
 
 export type NewTransaction = Omit<
   Transaction,
-  "id" | "createdAt" | "installmentGroup" | "installmentNumber" | "installmentTotal"
+  | "id"
+  | "createdAt"
+  | "installmentGroup"
+  | "installmentNumber"
+  | "installmentTotal"
+  | "recurrence"
 >
 
 export interface InstallmentOptions {
@@ -42,6 +47,8 @@ export interface InstallmentOptions {
   count: number
   /** "total": o valor informado e o total da compra; "parcela": e o valor de cada parcela */
   amountIs: "total" | "parcela"
+  /** "parcela" = compra parcelada (padrao); "mensal" = conta fixa / renda todo mes */
+  kind?: "parcela" | "mensal"
 }
 export type NewGoal = Omit<Goal, "id" | "createdAt">
 
@@ -55,6 +62,8 @@ interface FinanceContextValue extends FinanceData {
   deleteTransaction: (id: string) => Promise<void>
   /** Exclui todas as parcelas de uma compra parcelada */
   deleteInstallmentGroup: (groupId: string) => Promise<void>
+  /** Marca como pago/recebido (o "OK" da planilha) */
+  setPaid: (id: string, paid: boolean) => Promise<void>
   /** Devolve transacoes excluidas (botao "Desfazer") */
   restoreTransactions: (rows: Transaction[]) => Promise<void>
   addGoal: (data: NewGoal) => Promise<void>
@@ -110,6 +119,8 @@ interface TransactionRow {
   installment_group?: string | null
   installment_number?: number | null
   installment_total?: number | null
+  recurrence?: string | null
+  paid?: boolean | null
 }
 
 interface GoalRow {
@@ -132,6 +143,8 @@ const fromTransactionRow = (r: TransactionRow): Transaction => ({
   installmentGroup: r.installment_group ?? null,
   installmentNumber: r.installment_number ?? null,
   installmentTotal: r.installment_total ?? null,
+  recurrence: r.recurrence === "mensal" || r.recurrence === "parcela" ? r.recurrence : null,
+  paid: r.paid ?? true,
 })
 
 const toTransactionRow = (t: Transaction) => ({
@@ -148,8 +161,11 @@ const toTransactionRow = (t: Transaction) => ({
         installment_group: t.installmentGroup,
         installment_number: t.installmentNumber,
         installment_total: t.installmentTotal,
+        ...(t.recurrence ? { recurrence: t.recurrence } : {}),
       }
     : {}),
+  // "paid" so e enviado quando falta pagar (compativel com bancos sem o script 004)
+  ...(t.paid === false ? { paid: false } : {}),
 })
 
 const fromGoalRow = (r: GoalRow): Goal => ({
@@ -213,7 +229,21 @@ async function replaceCloudData(supabase: SupabaseClient, userId: string, data: 
 
 function reportError(error: unknown) {
   console.error(error)
-  const message = error instanceof Error ? error.message : "Tente novamente."
+  const message =
+    error && typeof error === "object" && "message" in error && typeof error.message === "string"
+      ? error.message
+      : "Tente novamente."
+  // Coluna que ainda nao existe no banco: falta rodar um script do Supabase
+  const missing = /'(paid|recurrence|installment_\w+)' column|column .*(paid|recurrence|installment_\w+)/i.exec(
+    message
+  )
+  if (missing) {
+    const script = /installment/.test(missing[0]) ? "003_parcelas.sql" : "004_pago.sql"
+    toast.error("Falta atualizar o banco de dados", {
+      description: `Rode o script ${script} no Supabase (SQL Editor) e tente de novo.`,
+    })
+    return
+  }
   toast.error("Nao foi possivel salvar no servidor", { description: message })
 }
 
@@ -357,18 +387,25 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
             ? splitInstallments(t.amount, count)
             : Array.from({ length: count }, () => t.amount)
         const group = newId()
-        rows = amounts.map((amount, i) => ({
-          ...t,
-          amount,
-          id: newId(),
-          date: addMonthsToDate(t.date, i),
-          createdAt,
-          installmentGroup: group,
-          installmentNumber: i + 1,
-          installmentTotal: count,
-        }))
+        const today = todayISO()
+        rows = amounts.map((amount, i) => {
+          const date = addMonthsToDate(t.date, i)
+          return {
+            ...t,
+            amount,
+            id: newId(),
+            date,
+            createdAt,
+            installmentGroup: group,
+            installmentNumber: i + 1,
+            installmentTotal: count,
+            recurrence: installments.kind ?? "parcela",
+            // Meses que ainda nao chegaram ficam "a pagar" / "a receber"
+            paid: i === 0 || date <= today ? t.paid !== false : false,
+          }
+        })
       } else {
-        rows = [{ ...t, id: newId(), createdAt }]
+        rows = [{ ...t, id: newId(), createdAt, paid: t.paid !== false }]
       }
 
       setData((d) => ({ ...d, transactions: [...rows, ...d.transactions] }))
@@ -382,6 +419,18 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       const before = dataRef.current
       setData((d) => ({ ...d, transactions: d.transactions.filter((t) => t.id !== id) }))
       await runCloud((s) => s.from("transactions").delete().eq("id", id), before)
+    },
+    [runCloud]
+  )
+
+  const setPaid = useCallback(
+    async (id: string, paid: boolean) => {
+      const before = dataRef.current
+      setData((d) => ({
+        ...d,
+        transactions: d.transactions.map((t) => (t.id === id ? { ...t, paid } : t)),
+      }))
+      await runCloud((s) => s.from("transactions").update({ paid }).eq("id", id), before)
     },
     [runCloud]
   )
@@ -496,6 +545,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       deleteTransaction,
       deleteInstallmentGroup,
       restoreTransactions,
+      setPaid,
       addGoal,
       depositToGoal,
       deleteGoal,
@@ -512,6 +562,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       deleteTransaction,
       deleteInstallmentGroup,
       restoreTransactions,
+      setPaid,
       addGoal,
       depositToGoal,
       deleteGoal,

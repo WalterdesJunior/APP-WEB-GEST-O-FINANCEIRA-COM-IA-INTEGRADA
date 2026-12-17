@@ -21,7 +21,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { categoryLabels, type CategoryType, type TransactionType } from "@/lib/types"
-import { formatCurrency } from "@/lib/store"
+import { formatCurrency, todayISO } from "@/lib/store"
+import { Checkbox } from "@/components/ui/checkbox"
 import type { InstallmentOptions, NewTransaction } from "@/lib/finance-context"
 import { useMonth } from "@/lib/month-context"
 import {
@@ -35,6 +36,8 @@ import { cn } from "@/lib/utils"
 
 const INCOME_CATEGORIES: CategoryType[] = ["salario", "comissao", "extra", "investimentos", "outros"]
 const EXPENSE_CATEGORIES: CategoryType[] = [
+  "cartao",
+  "contas",
   "alimentacao",
   "transporte",
   "moradia",
@@ -45,6 +48,8 @@ const EXPENSE_CATEGORIES: CategoryType[] = [
 ]
 
 const MAX_REPEAT = 72
+
+type RepeatMode = "none" | "parcelado" | "mensal"
 const SELECTED =
   "border-primary bg-primary/15 text-primary hover:bg-primary/20 hover:text-primary dark:border-primary dark:bg-primary/15 dark:hover:bg-primary/20"
 
@@ -68,11 +73,15 @@ export function TransactionForm({ onSubmit }: TransactionFormProps) {
   const [amount, setAmount] = useState("")
   const [category, setCategory] = useState<CategoryType>("outros")
   const [date, setDate] = useState(() => defaultDateForMonth(month))
-  const [repeat, setRepeat] = useState(false)
+  const [mode, setMode] = useState<RepeatMode>("none")
   const [count, setCount] = useState("3")
   const [amountIs, setAmountIs] = useState<InstallmentOptions["amountIs"]>("total")
+  // null = automatico (pago se a data ja chegou)
+  const [paidChoice, setPaidChoice] = useState<boolean | null>(null)
 
   const isIncome = type === "income"
+  const repeat = mode !== "none"
+  const paid = paidChoice ?? (!!date && date <= todayISO())
 
   const openWith = (t: TransactionType) => {
     setType(t)
@@ -80,9 +89,10 @@ export function TransactionForm({ onSubmit }: TransactionFormProps) {
     setAmount("")
     setCategory(t === "income" ? "salario" : "outros")
     setDate(defaultDateForMonth(month))
-    setRepeat(false)
+    setMode("none")
     setCount(t === "income" ? "12" : "3")
     setAmountIs("total")
+    setPaidChoice(null)
     setOpen(true)
   }
 
@@ -91,13 +101,20 @@ export function TransactionForm({ onSubmit }: TransactionFormProps) {
     setType(t)
     setCategory(t === "income" ? "salario" : "outros")
     setCount(t === "income" ? "12" : "3")
+    if (t === "income" && mode === "parcelado") setMode("mensal")
+  }
+
+  const changeMode = (m: RepeatMode) => {
+    setMode(m)
+    if (m === "mensal") setCount("12")
+    if (m === "parcelado") setCount("3")
   }
 
   const value = parseAmount(amount)
   const times = Math.floor(Number(count))
   const validTimes = Number.isFinite(times) && times >= 2 && times <= MAX_REPEAT
-  // Renda que se repete: o valor informado e o de cada mes
-  const effectiveAmountIs = isIncome ? "parcela" : amountIs
+  // Todo mes: o valor informado e o de cada mes
+  const effectiveAmountIs = mode === "parcelado" ? amountIs : "parcela"
 
   const preview = useMemo(() => {
     if (!repeat || !validTimes || !(value > 0) || !date) return null
@@ -123,12 +140,22 @@ export function TransactionForm({ onSubmit }: TransactionFormProps) {
       type,
       category,
       date,
+      paid,
     }
-    onSubmit(data, repeat ? { count: times, amountIs: effectiveAmountIs } : undefined)
+    onSubmit(
+      data,
+      repeat
+        ? {
+            count: times,
+            amountIs: effectiveAmountIs,
+            kind: mode === "parcelado" ? "parcela" : "mensal",
+          }
+        : undefined
+    )
 
     if (repeat && preview) {
       toast.success(
-        isIncome
+        mode === "mensal"
           ? `Lancado todo mes, de ${preview.first} ate ${preview.last}`
           : `Parcelado em ${times}x, de ${preview.first} ate ${preview.last}`
       )
@@ -169,7 +196,7 @@ export function TransactionForm({ onSubmit }: TransactionFormProps) {
             <DialogDescription>
               {isIncome
                 ? "Salario, comissao, um extra... Se recebe todo mes, marque \"Todo mes\"."
-                : "Comprou parcelado? Marque \"Parcelado\" e as parcelas aparecem nos proximos meses."}
+                : "Anote a conta e marque quando pagar. Parcelado ou todo mes: ja aparece nos proximos meses."}
             </DialogDescription>
           </DialogHeader>
 
@@ -254,36 +281,47 @@ export function TransactionForm({ onSubmit }: TransactionFormProps) {
             </div>
 
             <div className="space-y-3 rounded-lg border border-border p-3">
-              <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Repeticao">
-                <Button
-                  type="button"
-                  role="radio"
-                  aria-checked={!repeat}
-                  size="sm"
-                  variant="outline"
-                  className={cn(!repeat && SELECTED)}
-                  onClick={() => setRepeat(false)}
-                >
-                  {isIncome ? "So esta vez" : "A vista"}
-                </Button>
-                <Button
-                  type="button"
-                  role="radio"
-                  aria-checked={repeat}
-                  size="sm"
-                  variant="outline"
-                  className={cn(repeat && SELECTED)}
-                  onClick={() => setRepeat(true)}
-                >
-                  {isIncome ? "Todo mes" : "Parcelado"}
-                </Button>
+              <div
+                className={cn("grid gap-2", isIncome ? "grid-cols-2" : "grid-cols-3")}
+                role="radiogroup"
+                aria-label="Repeticao"
+              >
+                {(isIncome
+                  ? ([
+                      ["none", "So esta vez"],
+                      ["mensal", "Todo mes"],
+                    ] as const)
+                  : ([
+                      ["none", "A vista"],
+                      ["parcelado", "Parcelado"],
+                      ["mensal", "Todo mes"],
+                    ] as const)
+                ).map(([m, label]) => (
+                  <Button
+                    key={m}
+                    type="button"
+                    role="radio"
+                    aria-checked={mode === m}
+                    size="sm"
+                    variant="outline"
+                    className={cn("px-2", mode === m && SELECTED)}
+                    onClick={() => changeMode(m)}
+                  >
+                    {label}
+                  </Button>
+                ))}
               </div>
+              {mode === "mensal" && !isIncome && (
+                <p className="text-xs text-muted-foreground">
+                  Para contas que se repetem: consorcio, faculdade, aluguel, internet...
+                </p>
+              )}
 
               {repeat && (
                 <>
                   <div className="space-y-2">
                     <Label htmlFor="count">
-                      {isIncome ? "Por quantos meses?" : "Quantas parcelas?"}
+                      {mode === "mensal" ? "Por quantos meses?" : "Quantas parcelas?"}
                     </Label>
                     <Input
                       id="count"
@@ -300,7 +338,7 @@ export function TransactionForm({ onSubmit }: TransactionFormProps) {
                     )}
                   </div>
 
-                  {!isIncome && (
+                  {mode === "parcelado" && (
                     <div className="space-y-2">
                       <Label>O valor que digitei e</Label>
                       <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="O valor e">
@@ -332,7 +370,7 @@ export function TransactionForm({ onSubmit }: TransactionFormProps) {
 
                   {preview && (
                     <p className="rounded-md bg-secondary/60 p-2 text-sm text-foreground" data-testid="installment-preview">
-                      {isIncome ? (
+                      {mode === "mensal" ? (
                         <>
                           {formatCurrency(preview.amounts[0])} por mes, de{" "}
                           <strong>{preview.first}</strong> ate <strong>{preview.last}</strong>
@@ -351,6 +389,28 @@ export function TransactionForm({ onSubmit }: TransactionFormProps) {
                 </>
               )}
             </div>
+
+            <label
+              htmlFor="paid"
+              className="flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3"
+            >
+              <Checkbox
+                id="paid"
+                checked={paid}
+                onCheckedChange={(c) => setPaidChoice(c === true)}
+                className="mt-0.5"
+              />
+              <span className="text-sm">
+                <span className="font-medium text-foreground">
+                  {isIncome ? "Ja recebi" : "Ja paguei"}
+                </span>
+                <span className="block text-xs text-muted-foreground">
+                  {repeat
+                    ? `Vale para o primeiro mes. Os proximos ficam "a ${isIncome ? "receber" : "pagar"}" ate voce marcar.`
+                    : `Deixe desmarcado para anotar e marcar depois, quando ${isIncome ? "receber" : "pagar"}.`}
+                </span>
+              </span>
+            </label>
 
             <div className="flex gap-2 pt-2">
               <Button type="button" variant="outline" className="flex-1" onClick={() => setOpen(false)}>

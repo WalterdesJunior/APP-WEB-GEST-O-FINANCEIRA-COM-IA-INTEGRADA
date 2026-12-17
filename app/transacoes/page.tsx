@@ -1,44 +1,56 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { Search, Filter } from "lucide-react"
+import { Search } from "lucide-react"
 import { toast } from "sonner"
 import { PageHeader } from "@/components/layout/page-header"
 import { MonthPicker } from "@/components/month/month-picker"
 import { TransactionForm } from "@/components/transactions/transaction-form"
-import { TransactionList } from "@/components/transactions/transaction-list"
+import { TransactionList, isPaid } from "@/components/transactions/transaction-list"
 import { Input } from "@/components/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import type { Transaction, TransactionType } from "@/lib/types"
+import type { Transaction } from "@/lib/types"
 import { useFinance } from "@/lib/finance-context"
 import { useMonth } from "@/lib/month-context"
 import { monthLabel, monthOf } from "@/lib/month"
-import { calculateTotalIncome, calculateTotalExpenses, formatCurrency } from "@/lib/store"
+import { formatCurrency } from "@/lib/store"
 import { cn } from "@/lib/utils"
 
-export default function TransacoesPage() {
+const sum = (list: Transaction[]) => list.reduce((s, t) => s + t.amount, 0)
+
+export default function MesPage() {
   const {
     transactions,
     addTransaction,
     deleteTransaction,
     deleteInstallmentGroup,
     restoreTransactions,
+    setPaid,
   } = useFinance()
   const { month } = useMonth()
   const [searchTerm, setSearchTerm] = useState("")
-  const [filterType, setFilterType] = useState<"all" | TransactionType>("all")
 
-  const monthTransactions = useMemo(
+  const monthTx = useMemo(
     () => transactions.filter((t) => monthOf(t.date) === month),
     [transactions, month]
   )
+
+  const term = searchTerm.trim().toLowerCase()
+  const visible = term
+    ? monthTx.filter((t) => t.description.toLowerCase().includes(term))
+    : monthTx
+  const incomes = visible.filter((t) => t.type === "income")
+  const expenses = visible.filter((t) => t.type === "expense")
+
+  // Resumo do mes (sempre do mes inteiro, sem a busca)
+  const allIncome = monthTx.filter((t) => t.type === "income")
+  const allExpenses = monthTx.filter((t) => t.type === "expense")
+  const totalIncome = sum(allIncome)
+  const totalExpenses = sum(allExpenses)
+  const balance = totalIncome - totalExpenses
+  const spentPct = totalIncome > 0 ? (totalExpenses / totalIncome) * 100 : null
+  const toPay = allExpenses.filter((t) => !isPaid(t))
+  const toReceive = allIncome.filter((t) => !isPaid(t))
 
   const undoToast = (title: string, description: string, removed: Transaction[]) => {
     toast(title, {
@@ -49,7 +61,7 @@ export default function TransacoesPage() {
 
   const handleDelete = (t: Transaction) => {
     deleteTransaction(t.id)
-    undoToast("Transacao excluida", t.description, [t])
+    undoToast("Lancamento excluido", t.description, [t])
   }
 
   const handleDeleteGroup = (t: Transaction) => {
@@ -59,73 +71,98 @@ export default function TransacoesPage() {
     undoToast(`${removed.length} lancamentos excluidos`, t.description, removed)
   }
 
-  const term = searchTerm.trim().toLowerCase()
-  const filteredTransactions = monthTransactions.filter((t) => {
-    const matchesSearch = !term || t.description.toLowerCase().includes(term)
-    const matchesType = filterType === "all" || t.type === filterType
-    return matchesSearch && matchesType
-  })
+  const handleTogglePaid = (t: Transaction) => setPaid(t.id, !isPaid(t))
 
-  const totalIncome = calculateTotalIncome(monthTransactions)
-  const totalExpenses = calculateTotalExpenses(monthTransactions)
-  const left = totalIncome - totalExpenses
+  const emptyMonth = monthTx.length === 0
 
   return (
     <div className="mx-auto max-w-5xl p-4 sm:p-6 lg:p-8">
       <PageHeader
-        title="Transacoes"
-        description="O que entrou e o que saiu em cada mes"
+        title="Controle do mes"
+        description="Anote a renda e as contas do mes e marque quando pagar"
         action={<TransactionForm onSubmit={addTransaction} />}
       />
 
       <MonthPicker className="mb-4" />
 
-      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
-        <Card className="gap-2 border-border bg-card py-4 sm:gap-4 sm:py-6">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground sm:text-sm">
-              Entrou
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="truncate text-lg font-bold text-primary sm:text-2xl" data-testid="month-income">
-              {formatCurrency(totalIncome)}
-            </p>
-          </CardContent>
-        </Card>
-        <Card className="gap-2 border-border bg-card py-4 sm:gap-4 sm:py-6">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground sm:text-sm">
-              Saiu
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="truncate text-lg font-bold text-destructive sm:text-2xl" data-testid="month-expenses">
-              {formatCurrency(totalExpenses)}
-            </p>
-          </CardContent>
-        </Card>
-        <Card className="col-span-2 gap-2 border-border bg-card py-4 sm:col-span-1 sm:gap-4 sm:py-6">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground sm:text-sm">
-              {left >= 0 ? "Sobrou" : "Faltou"}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p
-              className={cn(
-                "truncate text-lg font-bold sm:text-2xl",
-                left >= 0 ? "text-foreground" : "text-destructive"
-              )}
-            >
-              {formatCurrency(Math.abs(left))}
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+      <Card className="mb-6 gap-3 border-border bg-card py-4 sm:py-5" data-testid="month-summary">
+        <CardContent className="space-y-4 px-4 sm:px-6">
+          <div className="grid grid-cols-3 gap-2 text-center sm:gap-4">
+            <div className="min-w-0">
+              <p className="text-xs text-muted-foreground">Renda do mes</p>
+              <p className="truncate text-base font-bold text-primary sm:text-2xl" data-testid="month-income">
+                {formatCurrency(totalIncome)}
+              </p>
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs text-muted-foreground">Despesas</p>
+              <p className="truncate text-base font-bold text-destructive sm:text-2xl" data-testid="month-expenses">
+                {formatCurrency(totalExpenses)}
+              </p>
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs text-muted-foreground">Saldo</p>
+              <p
+                className={cn(
+                  "truncate text-base font-bold sm:text-2xl",
+                  balance >= 0 ? "text-foreground" : "text-destructive"
+                )}
+                data-testid="month-balance"
+              >
+                {formatCurrency(balance)}
+              </p>
+            </div>
+          </div>
 
-      <div className="mb-6 flex flex-col gap-4 sm:flex-row">
-        <div className="relative flex-1">
+          {spentPct !== null && (
+            <div className="space-y-1.5">
+              <div className="flex justify-between text-xs">
+                <span className="text-muted-foreground">Porcentagem da renda gasta</span>
+                <span
+                  className={cn(
+                    "font-semibold",
+                    spentPct > 100 ? "text-destructive" : spentPct > 80 ? "text-amber-400" : "text-primary"
+                  )}
+                  data-testid="spent-pct"
+                >
+                  {spentPct.toFixed(0)}%
+                </span>
+              </div>
+              <div className="h-2 overflow-hidden rounded-full bg-secondary">
+                <div
+                  className={cn(
+                    "h-full rounded-full",
+                    spentPct > 100 ? "bg-destructive" : spentPct > 80 ? "bg-amber-400" : "bg-primary"
+                  )}
+                  style={{ width: `${Math.min(spentPct, 100)}%` }}
+                />
+              </div>
+            </div>
+          )}
+
+          {(toPay.length > 0 || toReceive.length > 0) && (
+            <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-border pt-3 text-xs sm:text-sm">
+              {toPay.length > 0 && (
+                <p data-testid="to-pay">
+                  <span className="text-muted-foreground">Falta pagar: </span>
+                  <span className="font-semibold text-amber-400">
+                    {formatCurrency(sum(toPay))} ({toPay.length} {toPay.length === 1 ? "conta" : "contas"})
+                  </span>
+                </p>
+              )}
+              {toReceive.length > 0 && (
+                <p>
+                  <span className="text-muted-foreground">Falta receber: </span>
+                  <span className="font-semibold text-foreground">{formatCurrency(sum(toReceive))}</span>
+                </p>
+              )}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {!emptyMonth && (
+        <div className="relative mb-4">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             placeholder="Buscar neste mes..."
@@ -134,32 +171,45 @@ export default function TransacoesPage() {
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
-        <Select
-          value={filterType}
-          onValueChange={(value) => setFilterType(value as "all" | TransactionType)}
-        >
-          <SelectTrigger className="w-full sm:w-40">
-            <Filter className="mr-2 h-4 w-4" />
-            <SelectValue placeholder="Filtrar" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todas</SelectItem>
-            <SelectItem value="income">Entradas</SelectItem>
-            <SelectItem value="expense">Saidas</SelectItem>
-          </SelectContent>
-        </Select>
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section>
+          <header className="mb-2 flex items-baseline justify-between">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-primary">Renda mensal</h2>
+            <span className="text-sm font-semibold text-primary">{formatCurrency(sum(incomes))}</span>
+          </header>
+          <TransactionList
+            transactions={incomes}
+            onDelete={handleDelete}
+            onDeleteGroup={handleDeleteGroup}
+            onTogglePaid={handleTogglePaid}
+            emptyText={term ? "Nada encontrado" : 'Nenhuma entrada. Toque em "Recebi" para anotar.'}
+          />
+        </section>
+
+        <section>
+          <header className="mb-2 flex items-baseline justify-between">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-destructive">
+              Despesas mensais
+            </h2>
+            <span className="text-sm font-semibold text-destructive">{formatCurrency(sum(expenses))}</span>
+          </header>
+          <TransactionList
+            transactions={expenses}
+            onDelete={handleDelete}
+            onDeleteGroup={handleDeleteGroup}
+            onTogglePaid={handleTogglePaid}
+            emptyText={term ? "Nada encontrado" : 'Nenhuma conta. Toque em "Gastei" para anotar.'}
+          />
+        </section>
       </div>
 
-      <TransactionList
-        transactions={filteredTransactions}
-        onDelete={handleDelete}
-        onDeleteGroup={handleDeleteGroup}
-        emptyText={
-          monthTransactions.length === 0
-            ? `Nada lancado em ${monthLabel(month)}`
-            : "Nenhuma transacao encontrada"
-        }
-      />
+      {emptyMonth && (
+        <p className="mt-6 text-center text-sm text-muted-foreground">
+          Nada lancado em {monthLabel(month)} ainda.
+        </p>
+      )}
     </div>
   )
 }
