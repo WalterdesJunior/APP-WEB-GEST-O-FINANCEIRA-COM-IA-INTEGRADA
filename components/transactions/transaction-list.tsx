@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { Check, Repeat, Trash2 } from "lucide-react"
+import { Check, Pencil, Repeat, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   AlertDialog,
@@ -22,6 +22,8 @@ interface TransactionListProps {
   onDeleteGroup: (transaction: Transaction) => void
   /** Marca/desmarca como pago (o "OK" da planilha) */
   onTogglePaid: (transaction: Transaction) => void
+  /** Abre a edicao do lancamento */
+  onEdit: (transaction: Transaction) => void
   emptyText?: string
 }
 
@@ -43,6 +45,7 @@ export function TransactionList({
   onDelete,
   onDeleteGroup,
   onTogglePaid,
+  onEdit,
   emptyText = "Nada lancado",
 }: TransactionListProps) {
   const [pending, setPending] = useState<Transaction | null>(null)
@@ -81,7 +84,7 @@ export function TransactionList({
                 late ? "border-destructive/50" : "border-border"
               )}
             >
-              <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+              <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
                 <button
                   type="button"
                   role="checkbox"
@@ -103,11 +106,18 @@ export function TransactionList({
                   <span className="text-[10px] uppercase text-muted-foreground">dia</span>
                   <span className="text-sm font-semibold text-foreground">{day}</span>
                 </div>
-                <div className="min-w-0">
-                  <p className={cn("truncate font-medium", paid ? "text-foreground" : "text-foreground/90")}>
+                <button
+                  type="button"
+                  className="min-w-0 flex-1 text-left"
+                  onClick={() => onEdit(t)}
+                  aria-label={`Editar ${t.description}`}
+                >
+                  <span
+                    className={cn("block truncate font-medium", paid ? "text-foreground" : "text-foreground/90")}
+                  >
                     {t.description}
-                  </p>
-                  <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
+                  </span>
+                  <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
                     <span>{categoryLabels[t.category] ?? t.category}</span>
                     {label && (
                       <span className="inline-flex items-center gap-1 rounded bg-secondary px-1.5 py-0.5 font-medium text-foreground">
@@ -125,8 +135,8 @@ export function TransactionList({
                         {late ? "Atrasada" : income ? "A receber" : "A pagar"}
                       </span>
                     )}
-                  </p>
-                </div>
+                  </span>
+                </button>
               </div>
 
               <div className="flex shrink-0 items-center gap-0.5 sm:gap-3">
@@ -143,7 +153,16 @@ export function TransactionList({
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                  className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                  onClick={() => onEdit(t)}
+                >
+                  <Pencil className="h-4 w-4" />
+                  <span className="sr-only">Editar {t.description}</span>
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="hidden h-8 w-8 text-muted-foreground hover:text-destructive sm:inline-flex"
                   onClick={() => askDelete(t)}
                 >
                   <Trash2 className="h-4 w-4" />

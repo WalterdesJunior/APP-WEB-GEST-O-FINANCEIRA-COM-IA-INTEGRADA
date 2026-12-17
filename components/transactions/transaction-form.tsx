@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { ArrowDownLeft, ArrowUpRight } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -20,16 +20,29 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { categoryLabels, type CategoryType, type TransactionType } from "@/lib/types"
+import {
+  categoryLabels,
+  type CategoryType,
+  type Transaction,
+  type TransactionType,
+} from "@/lib/types"
 import { formatCurrency, todayISO } from "@/lib/store"
 import { Checkbox } from "@/components/ui/checkbox"
-import type { InstallmentOptions, NewTransaction } from "@/lib/finance-context"
+import {
+  useFinance,
+  type InstallmentOptions,
+  type NewTransaction,
+  type TransactionChanges,
+} from "@/lib/finance-context"
 import { useMonth } from "@/lib/month-context"
 import {
   addMonthsToDate,
   defaultDateForMonth,
   monthOf,
+  monthDiff,
   monthShortLabel,
+  shiftMonth,
+  withDay,
   splitInstallments,
 } from "@/lib/month"
 import { cn } from "@/lib/utils"
@@ -62,11 +75,28 @@ function parseAmount(text: string): number {
 
 interface TransactionFormProps {
   onSubmit: (data: NewTransaction, installments?: InstallmentOptions) => void
+  /** Lancamento a editar: abre o formulario preenchido */
+  editing?: Transaction | null
+  /** Chamado ao fechar a edicao */
+  onEditClose?: () => void
+  /** Excluir so este lancamento */
+  onDelete?: (transaction: Transaction) => void
+  /** Excluir todos os meses / parcelas do grupo */
+  onDeleteGroup?: (transaction: Transaction) => void
 }
 
-/** Botoes "Recebi" e "Gastei" + formulario de lancamento (a vista, parcelado ou todo mes). */
-export function TransactionForm({ onSubmit }: TransactionFormProps) {
+type EditScope = "one" | "following"
+
+/** Botoes "Recebi" e "Gastei" + formulario de lancamento (a vista, parcelado ou todo mes) e de edicao. */
+export function TransactionForm({
+  onSubmit,
+  editing,
+  onEditClose,
+  onDelete,
+  onDeleteGroup,
+}: TransactionFormProps) {
   const { month } = useMonth()
+  const { transactions, updateTransactions } = useFinance()
   const [open, setOpen] = useState(false)
   const [type, setType] = useState<TransactionType>("expense")
   const [description, setDescription] = useState("")
@@ -78,6 +108,36 @@ export function TransactionForm({ onSubmit }: TransactionFormProps) {
   const [amountIs, setAmountIs] = useState<InstallmentOptions["amountIs"]>("total")
   // null = automatico (pago se a data ja chegou)
   const [paidChoice, setPaidChoice] = useState<boolean | null>(null)
+  const [scope, setScope] = useState<EditScope>("one")
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const isEdit = !!editing
+
+  // Lancamentos do mesmo grupo (todo mes / parcelado) deste mes em diante
+  const following = useMemo(() => {
+    if (!editing?.installmentGroup) return []
+    return transactions
+      .filter((t) => t.installmentGroup === editing.installmentGroup && t.date >= editing.date)
+      .sort((a, b) => a.date.localeCompare(b.date))
+  }, [editing, transactions])
+
+  useEffect(() => {
+    if (!editing) return
+    setType(editing.type)
+    setDescription(editing.description)
+    setAmount(editing.amount.toFixed(2).replace(".", ","))
+    setCategory(editing.category)
+    setDate(editing.date)
+    setMode("none")
+    setPaidChoice(editing.paid !== false)
+    setScope("one")
+    setConfirmDelete(false)
+    setOpen(true)
+  }, [editing])
+
+  const changeOpen = (o: boolean) => {
+    setOpen(o)
+    if (!o && isEdit) onEditClose?.()
+  }
 
   const isIncome = type === "income"
   const repeat = mode !== "none"
@@ -132,6 +192,7 @@ export function TransactionForm({ onSubmit }: TransactionFormProps) {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     if (!description.trim() || !(value > 0) || !date) return
+    if (editing) return saveEdit(editing)
     if (repeat && !validTimes) return
 
     const data: NewTransaction = {
@@ -165,7 +226,48 @@ export function TransactionForm({ onSubmit }: TransactionFormProps) {
     setOpen(false)
   }
 
-  const categories = isIncome ? INCOME_CATEGORIES : EXPENSE_CATEGORIES
+  const saveEdit = (original: Transaction) => {
+    const newAmount = Math.round(value * 100) / 100
+    const common: TransactionChanges = {}
+    if (description.trim() !== original.description) common.description = description.trim()
+    if (newAmount !== original.amount) common.amount = newAmount
+    if (type !== original.type) common.type = type
+    if (category !== original.category) common.category = category
+
+    const updates: { id: string; changes: TransactionChanges }[] = []
+    const thisChanges: TransactionChanges = { ...common }
+    if (date !== original.date) thisChanges.date = date
+    if (paid !== (original.paid !== false)) thisChanges.paid = paid
+    updates.push({ id: original.id, changes: thisChanges })
+
+    if (scope === "following") {
+      // Mesmo deslocamento de mes e o mesmo dia para os proximos
+      const delta = monthDiff(monthOf(original.date), monthOf(date))
+      const day = Number(date.slice(8, 10))
+      const dateChanged = date !== original.date
+      for (const t of following) {
+        if (t.id === original.id) continue
+        const changes: TransactionChanges = { ...common }
+        if (dateChanged) changes.date = withDay(shiftMonth(monthOf(t.date), delta), day)
+        updates.push({ id: t.id, changes })
+      }
+    }
+
+    const changed = updates.some((u) => Object.keys(u.changes).length > 0)
+    if (changed) {
+      updateTransactions(updates)
+      toast.success(
+        scope === "following" && following.length > 1
+          ? `Alterado neste e nos proximos ${following.length - 1} meses`
+          : "Lancamento alterado"
+      )
+    }
+    changeOpen(false)
+  }
+
+  const baseCategories = isIncome ? INCOME_CATEGORIES : EXPENSE_CATEGORIES
+  // Mantem a categoria atual na lista, mesmo que seja de outro tipo
+  const categories = baseCategories.includes(category) ? baseCategories : [...baseCategories, category]
 
   return (
     <>
@@ -189,12 +291,16 @@ export function TransactionForm({ onSubmit }: TransactionFormProps) {
         </Button>
       </div>
 
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={changeOpen}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{isIncome ? "Dinheiro que entrou" : "Novo gasto"}</DialogTitle>
+            <DialogTitle>
+              {isEdit ? "Editar lancamento" : isIncome ? "Dinheiro que entrou" : "Novo gasto"}
+            </DialogTitle>
             <DialogDescription>
-              {isIncome
+              {isEdit
+                ? "Mude o que precisar e toque em Salvar."
+                : isIncome
                 ? "Salario, comissao, um extra... Se recebe todo mes, marque \"Todo mes\"."
                 : "Anote a conta e marque quando pagar. Parcelado ou todo mes: ja aparece nos proximos meses."}
             </DialogDescription>
@@ -253,7 +359,7 @@ export function TransactionForm({ onSubmit }: TransactionFormProps) {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="date">{repeat ? "Primeiro mes" : "Data"}</Label>
+                <Label htmlFor="date">{repeat && !isEdit ? "Primeiro mes" : "Data"}</Label>
                 <Input
                   id="date"
                   type="date"
@@ -280,6 +386,42 @@ export function TransactionForm({ onSubmit }: TransactionFormProps) {
               </Select>
             </div>
 
+            {isEdit && following.length > 1 && (
+              <div className="space-y-2 rounded-lg border border-border p-3">
+                <Label>Aplicar a mudanca em</Label>
+                <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Aplicar em">
+                  <Button
+                    type="button"
+                    role="radio"
+                    aria-checked={scope === "one"}
+                    size="sm"
+                    variant="outline"
+                    className={cn("h-auto min-h-8 whitespace-normal px-2 py-1.5", scope === "one" && SELECTED)}
+                    onClick={() => setScope("one")}
+                  >
+                    So este mes
+                  </Button>
+                  <Button
+                    type="button"
+                    role="radio"
+                    aria-checked={scope === "following"}
+                    size="sm"
+                    variant="outline"
+                    className={cn("h-auto min-h-8 whitespace-normal px-2 py-1.5", scope === "following" && SELECTED)}
+                    onClick={() => setScope("following")}
+                  >
+                    Este e os proximos ({following.length})
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {scope === "following"
+                    ? `Muda daqui ate ${monthShortLabel(monthOf(following[following.length - 1].date))}. Os meses anteriores ficam como estao.`
+                    : "Os outros meses ficam como estao."}
+                </p>
+              </div>
+            )}
+
+            {!isEdit && (
             <div className="space-y-3 rounded-lg border border-border p-3">
               <div
                 className={cn("grid gap-2", isIncome ? "grid-cols-2" : "grid-cols-3")}
@@ -389,6 +531,7 @@ export function TransactionForm({ onSubmit }: TransactionFormProps) {
                 </>
               )}
             </div>
+            )}
 
             <label
               htmlFor="paid"
@@ -405,15 +548,63 @@ export function TransactionForm({ onSubmit }: TransactionFormProps) {
                   {isIncome ? "Ja recebi" : "Ja paguei"}
                 </span>
                 <span className="block text-xs text-muted-foreground">
-                  {repeat
+                  {isEdit
+                    ? "Vale so para este mes."
+                    : repeat
                     ? `Vale para o primeiro mes. Os proximos ficam "a ${isIncome ? "receber" : "pagar"}" ate voce marcar.`
                     : `Deixe desmarcado para anotar e marcar depois, quando ${isIncome ? "receber" : "pagar"}.`}
                 </span>
               </span>
             </label>
 
+            {editing && onDelete && (
+              <div className="rounded-lg border border-destructive/40 p-3">
+                {!confirmDelete ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="w-full text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    onClick={() => setConfirmDelete(true)}
+                  >
+                    Excluir este lancamento
+                  </Button>
+                ) : (
+                  <div className="space-y-2">
+                    <p className="text-center text-sm text-foreground">Excluir &quot;{editing.description}&quot;?</p>
+                    <div className={cn("grid gap-2", editing.installmentGroup ? "grid-cols-2" : "grid-cols-1")}>
+                      <Button
+                        type="button"
+                        variant={editing.installmentGroup ? "outline" : "destructive"}
+                        onClick={() => {
+                          onDelete(editing)
+                          changeOpen(false)
+                        }}
+                      >
+                        {editing.installmentGroup ? "So este mes" : "Sim, excluir"}
+                      </Button>
+                      {editing.installmentGroup && onDeleteGroup && (
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          onClick={() => {
+                            onDeleteGroup(editing)
+                            changeOpen(false)
+                          }}
+                        >
+                          Todos os meses
+                        </Button>
+                      )}
+                    </div>
+                    <Button type="button" variant="ghost" size="sm" className="w-full" onClick={() => setConfirmDelete(false)}>
+                      Nao excluir
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
+
             <div className="flex gap-2 pt-2">
-              <Button type="button" variant="outline" className="flex-1" onClick={() => setOpen(false)}>
+              <Button type="button" variant="outline" className="flex-1" onClick={() => changeOpen(false)}>
                 Cancelar
               </Button>
               <Button type="submit" className="flex-1">

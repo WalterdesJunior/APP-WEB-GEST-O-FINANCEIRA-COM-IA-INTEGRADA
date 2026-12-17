@@ -84,3 +84,10 @@ export function splitInstallments(total: number, count: number): number[] {
   const remainder = cents - base * count
   return Array.from({ length: count }, (_, i) => (base + (i < remainder ? 1 : 0)) / 100)
 }
+
+/** Data no mes "AAAA-MM" com o dia escolhido (usa o ultimo dia se o mes for mais curto). */
+export function withDay(month: string, day: number): string {
+  const [y, m] = month.split("-").map(Number)
+  const lastDay = new Date(y, m, 0).getDate()
+  return `${month}-${pad(Math.min(Math.max(day, 1), lastDay))}`
+}

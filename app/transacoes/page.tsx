@@ -32,6 +32,7 @@ export default function MesPage() {
   } = useFinance()
   const { month } = useMonth()
   const [searchTerm, setSearchTerm] = useState("")
+  const [editing, setEditing] = useState<Transaction | null>(null)
 
   const monthTx = useMemo(
     () => transactions.filter((t) => monthOf(t.date) === month),
@@ -93,7 +94,15 @@ export default function MesPage() {
       <PageHeader
         title="Controle do mes"
         description="Anote a renda e as contas do mes e marque quando pagar"
-        action={<TransactionForm onSubmit={addTransaction} />}
+        action={
+          <TransactionForm
+            onSubmit={addTransaction}
+            editing={editing}
+            onEditClose={() => setEditing(null)}
+            onDelete={handleDelete}
+            onDeleteGroup={handleDeleteGroup}
+          />
+        }
       />
 
       <MonthPicker className="mb-4" />
@@ -198,6 +207,7 @@ export default function MesPage() {
             onDelete={handleDelete}
             onDeleteGroup={handleDeleteGroup}
             onTogglePaid={handleTogglePaid}
+            onEdit={setEditing}
             emptyText={term ? "Nada encontrado" : 'Nenhuma entrada. Toque em "Recebi" para anotar.'}
           />
         </section>
@@ -214,6 +224,7 @@ export default function MesPage() {
             onDelete={handleDelete}
             onDeleteGroup={handleDeleteGroup}
             onTogglePaid={handleTogglePaid}
+            onEdit={setEditing}
             emptyText={term ? "Nada encontrado" : 'Nenhuma conta. Toque em "Gastei" para anotar.'}
           />
         </section>

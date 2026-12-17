@@ -52,6 +52,11 @@ export interface InstallmentOptions {
 }
 export type NewGoal = Omit<Goal, "id" | "createdAt">
 
+/** Campos que podem ser alterados ao editar um lancamento */
+export type TransactionChanges = Partial<
+  Pick<Transaction, "description" | "amount" | "type" | "category" | "date" | "paid">
+>
+
 interface FinanceContextValue extends FinanceData {
   /** true depois que os dados foram carregados */
   ready: boolean
@@ -62,6 +67,8 @@ interface FinanceContextValue extends FinanceData {
   deleteTransaction: (id: string) => Promise<void>
   /** Exclui todas as parcelas de uma compra parcelada */
   deleteInstallmentGroup: (groupId: string) => Promise<void>
+  /** Edita lancamentos (cada um com suas mudancas) */
+  updateTransactions: (updates: { id: string; changes: TransactionChanges }[]) => Promise<void>
   /** Marca como pago/recebido (o "OK" da planilha) */
   setPaid: (id: string, paid: boolean) => Promise<void>
   /** Devolve transacoes excluidas (botao "Desfazer") */
@@ -430,6 +437,46 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     [runCloud]
   )
 
+  const updateTransactions = useCallback(
+    async (updates: { id: string; changes: TransactionChanges }[]) => {
+      const list = updates.filter((u) => Object.keys(u.changes).length > 0)
+      if (list.length === 0) return
+      const before = dataRef.current
+      const byId = new Map(list.map((u) => [u.id, u.changes]))
+      setData((d) => ({
+        ...d,
+        transactions: d.transactions.map((t) => {
+          const c = byId.get(t.id)
+          return c ? { ...t, ...c } : t
+        }),
+      }))
+      // Mesmas mudancas em varios lancamentos viram um unico pedido ao banco
+      const groups = new Map<string, { row: Record<string, unknown>; ids: string[] }>()
+      for (const u of list) {
+        const row: Record<string, unknown> = {}
+        const c = u.changes
+        if (c.description !== undefined) row.description = c.description
+        if (c.amount !== undefined) row.amount = c.amount
+        if (c.type !== undefined) row.type = c.type
+        if (c.category !== undefined) row.category = c.category
+        if (c.date !== undefined) row.date = c.date
+        if (c.paid !== undefined) row.paid = c.paid
+        const key = JSON.stringify(row)
+        const g = groups.get(key) ?? { row, ids: [] }
+        g.ids.push(u.id)
+        groups.set(key, g)
+      }
+      await runCloud(async (s) => {
+        for (const { row, ids } of groups.values()) {
+          const res = await s.from("transactions").update(row).in("id", ids)
+          if (res.error) return res
+        }
+        return { error: null }
+      }, before)
+    },
+    [runCloud]
+  )
+
   const setPaid = useCallback(
     async (id: string, paid: boolean) => {
       const before = dataRef.current
@@ -552,6 +599,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       deleteTransaction,
       deleteInstallmentGroup,
       restoreTransactions,
+      updateTransactions,
       setPaid,
       addGoal,
       depositToGoal,
@@ -569,6 +617,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       deleteTransaction,
       deleteInstallmentGroup,
       restoreTransactions,
+      updateTransactions,
       setPaid,
       addGoal,
       depositToGoal,
