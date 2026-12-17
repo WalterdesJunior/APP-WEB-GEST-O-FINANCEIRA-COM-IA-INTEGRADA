@@ -7,6 +7,7 @@ import { Send, Bot, User, Sparkles, MessageCircleQuestion } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
+import { ChatText } from "@/components/chat/chat-text"
 import { useFinance } from "@/lib/finance-context"
 import { buildFinancialSummary } from "@/lib/store"
 
@@ -132,17 +133,13 @@ export default function ChatPage() {
                   )}
                 >
                   {message.parts.map((part, index) =>
-                    part.type === "text" ? (
-                      <p
-                        key={index}
-                        className={cn(
-                          "whitespace-pre-wrap text-[15px] leading-relaxed",
-                          message.role === "user" && "font-medium"
-                        )}
-                      >
+                    part.type !== "text" ? null : message.role === "user" ? (
+                      <p key={index} className="whitespace-pre-wrap text-[15px] font-medium leading-relaxed">
                         {part.text}
                       </p>
-                    ) : null
+                    ) : (
+                      <ChatText key={index} text={part.text} />
+                    )
                   )}
                 </div>
                 {message.role === "user" && (

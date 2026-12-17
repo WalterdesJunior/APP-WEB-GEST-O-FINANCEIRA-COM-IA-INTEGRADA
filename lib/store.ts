@@ -400,7 +400,7 @@ export function buildFinancialSummary(transactions: Transaction[], goals: Goal[]
     upcoming.push(
       `${MONTH_LABELS[key.getMonth()]}/${key.getFullYear()}: entradas ${formatCurrency(
         calculateTotalIncome(tx)
-      )}, saidas ${formatCurrency(calculateTotalExpenses(tx))}`
+      )}, saídas ${formatCurrency(calculateTotalExpenses(tx))}`
     )
   }
   const activeInstallments = new Set(
@@ -412,26 +412,26 @@ export function buildFinancialSummary(transactions: Transaction[], goals: Goal[]
   const goalsText = goals
     .map(
       (g) =>
-        `${g.name}: ${formatCurrency(g.currentAmount)} de ${formatCurrency(g.targetAmount)} ate ${g.deadline}`
+        `${g.name}: ${formatCurrency(g.currentAmount)} de ${formatCurrency(g.targetAmount)} até ${g.deadline}`
     )
     .join("; ")
   return [
     `Hoje: ${today}`,
-    `Mes atual - entradas: ${formatCurrency(income)}`,
-    `Mes atual - saidas: ${formatCurrency(expenses)}`,
-    `Mes atual - sobra: ${formatCurrency(income - expenses)}`,
-    `Gastos do mes por categoria: ${categories || "nenhum"}`,
-    `Contas do mes ainda nao pagas: ${
+    `Mês atual - entradas: ${formatCurrency(income)}`,
+    `Mês atual - saídas: ${formatCurrency(expenses)}`,
+    `Mês atual - sobra: ${formatCurrency(income - expenses)}`,
+    `Gastos do mês por categoria: ${categories || "nenhum"}`,
+    `Contas do mês ainda não pagas: ${
       monthTx
         .filter((t) => t.type === "expense" && t.paid === false)
         .map((t) => `${t.description} ${formatCurrency(t.amount)} (dia ${Number(t.date.slice(8, 10))})`)
         .slice(0, 15)
         .join("; ") || "nenhuma"
     }`,
-    `Na carteira agora (so o que ja foi marcado como pago/recebido): ${formatCurrency(
+    `Na carteira agora (só o que já foi marcado como pago/recebido): ${formatCurrency(
       walletFor(transactions, thisMonth).wallet
     )}`,
-    `Ja lancado nos proximos meses: ${upcoming.join("; ") || "nada"}`,
+    `Já lançado nos próximos meses: ${upcoming.join("; ") || "nada"}`,
     `Compras parceladas ainda em andamento: ${activeInstallments}`,
     `Metas: ${goalsText || "nenhuma"}`,
   ].join("\n")

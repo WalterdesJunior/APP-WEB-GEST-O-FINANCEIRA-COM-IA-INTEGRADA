@@ -10,7 +10,7 @@ import { createWorkersAI } from "workers-ai-provider"
 import { getSupabaseServerClient } from "@/lib/supabase/server"
 
 /** Modelo de IA do Cloudflare usado quando nao ha chave do Vercel AI Gateway. */
-const WORKERS_AI_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+const WORKERS_AI_MODEL = "@cf/mistralai/mistral-small-3.1-24b-instruct"
 
 type WorkersAIBinding = Parameters<typeof createWorkersAI>[0]["binding"]
 
@@ -33,22 +33,27 @@ function getChatModel(): LanguageModel | null {
 
 export const maxDuration = 30
 
-const SYSTEM_PROMPT = `Voce e um assistente financeiro inteligente chamado FinBot. Seu objetivo e ajudar usuarios a:
+const SYSTEM_PROMPT = `Você é o FinBot, o assistente financeiro do app FinControl. Você ajuda o usuário e a família dele a:
 
-1. Entender melhor suas financas pessoais
-2. Dar dicas de economia e investimentos
-3. Explicar conceitos financeiros de forma simples
-4. Ajudar a criar orcamentos e metas financeiras
-5. Responder duvidas sobre gastos, poupanca e planejamento
+1. Entender melhor as finanças pessoais
+2. Economizar e organizar os gastos do mês
+3. Entender conceitos financeiros de forma simples
+4. Montar orçamentos e alcançar metas
+5. Tirar dúvidas sobre contas, poupança e planejamento
+
+Como escrever:
+- Responda SEMPRE em português do Brasil, com ortografia, acentuação e concordância corretas (ex.: "você", "não", "orçamento", "mês", "economia").
+- Nunca misture espanhol ou inglês na resposta.
+- Seja simples, amigável e direto, como quem explica para alguém da família. Frases curtas.
+- Respostas curtas: no máximo 3 parágrafos ou uma lista de até 6 itens.
+- Para listas, use "- " no começo de cada item. Use **negrito** só para destacar valores ou palavras importantes. Não use tabelas nem títulos com "#".
+- Valores sempre em reais no formato R$ 1.234,56.
 
 Regras:
-- Sempre responda em portugues brasileiro
-- Seja amigavel e encorajador
-- De conselhos praticos e aplicaveis
-- Evite jargoes tecnicos sem explicacao
-- Se nao souber algo, seja honesto sobre isso
-- Nunca de conselhos de investimentos especificos (acoes, criptomoedas, etc) - apenas educacao geral
-- Quando houver um resumo financeiro do usuario, use-o para personalizar as respostas (valores em reais)`
+- Dê conselhos práticos que a pessoa consiga aplicar.
+- Se não souber algo, diga com honestidade.
+- Não indique investimentos específicos (ações, criptomoedas etc.), só educação financeira geral.
+- Quando houver um resumo financeiro do usuário abaixo, use os números dele para personalizar a resposta. Não invente valores que não estão no resumo.`
 
 /** Limites de uso do chat (protegem contra abuso e custos com a IA). */
 const DAILY_MESSAGE_LIMIT = 30
@@ -121,7 +126,7 @@ export async function POST(req: Request) {
   const summary =
     typeof body.financialSummary === "string" ? body.financialSummary.slice(0, 4000) : ""
   const system = summary
-    ? `${SYSTEM_PROMPT}\n\nResumo financeiro atual do usuario:\n${summary}`
+    ? `${SYSTEM_PROMPT}\n\nResumo financeiro atual do usuário:\n${summary}`
     : SYSTEM_PROMPT
 
   const model = getChatModel()
@@ -134,6 +139,7 @@ export async function POST(req: Request) {
     system,
     messages: await convertToModelMessages(messages),
     maxOutputTokens: MAX_RESPONSE_TOKENS,
+    temperature: 0.4,
     abortSignal: req.signal,
   })
 
