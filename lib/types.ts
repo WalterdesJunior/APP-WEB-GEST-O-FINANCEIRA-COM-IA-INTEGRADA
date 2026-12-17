@@ -53,16 +53,16 @@ export interface Insight {
 }
 
 export const categoryLabels: Record<CategoryType, string> = {
-  alimentacao: "Alimentacao",
+  alimentacao: "Alimentação",
   transporte: "Transporte",
   moradia: "Moradia",
   lazer: "Lazer",
-  saude: "Saude",
-  educacao: "Educacao",
-  cartao: "Cartao de credito",
+  saude: "Saúde",
+  educacao: "Educação",
+  cartao: "Cartão de crédito",
   contas: "Contas fixas",
-  salario: "Salario",
-  comissao: "Comissao",
+  salario: "Salário",
+  comissao: "Comissão",
   extra: "Renda extra",
   investimentos: "Investimentos",
   outros: "Outros",

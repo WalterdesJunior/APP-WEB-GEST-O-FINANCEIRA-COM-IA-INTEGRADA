@@ -2,7 +2,8 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Settings, Wallet } from "lucide-react"
+import { Settings } from "lucide-react"
+import { Logo } from "./waves"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/lib/auth-context"
 import { UserMenu } from "./user-menu"
@@ -21,10 +22,8 @@ export function MobileHeader({ className }: { className?: string }) {
     >
       <div className="flex h-14 items-center justify-between px-4">
         <Link href="/" className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
-            <Wallet className="h-4 w-4 text-primary-foreground" />
-          </div>
-          <span className="font-semibold text-foreground">FinControl</span>
+          <Logo className="h-9 w-9" />
+          <span className="text-lg font-bold tracking-tight text-white">FinControl</span>
         </Link>
         {user ? (
           <UserMenu variant="header" />

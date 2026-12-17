@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { LogOut, Settings, User } from "lucide-react"
+import { ChevronRight, LogOut, Settings, User, Users } from "lucide-react"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -27,21 +27,24 @@ export function UserMenu({ variant }: { variant: "sidebar" | "header" }) {
     <DropdownMenu>
       <DropdownMenuTrigger
         className={cn(
-          "flex items-center gap-3 rounded-lg text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+          "flex items-center gap-3 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
           variant === "sidebar"
-            ? "w-full px-3 py-2 hover:bg-sidebar-accent"
-            : "h-10 w-10 justify-center"
+            ? "w-full rounded-xl border border-white/[0.07] bg-[#0d1416]/90 px-4 py-3.5 hover:bg-[#121b1d]"
+            : "h-10 w-10 justify-center rounded-lg"
         )}
       >
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-semibold text-primary">
-          {initials(displayName)}
-        </span>
-        {variant === "sidebar" && (
-          <span className="min-w-0">
-            <span className="block truncate text-sm font-medium text-sidebar-foreground">
-              {displayName}
+        {variant === "sidebar" ? (
+          <>
+            <Users className="h-6 w-6 shrink-0 text-sidebar-primary" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium text-white">{displayName}</span>
+              <span className="block truncate text-xs text-[#a9b4b6]">Família em foco</span>
             </span>
-            <span className="block truncate text-xs text-muted-foreground">{user.email}</span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-[#a9b4b6]" />
+          </>
+        ) : (
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-semibold text-primary">
+            {initials(displayName)}
           </span>
         )}
         <span className="sr-only">Menu da conta</span>

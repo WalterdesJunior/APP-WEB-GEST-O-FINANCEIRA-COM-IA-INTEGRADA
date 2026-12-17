@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
-import { ArrowDownLeft, ArrowUpRight } from "lucide-react"
+import { ArrowDownLeft, ArrowDownToLine, ArrowUpRight } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -271,22 +271,22 @@ export function TransactionForm({
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-3 sm:flex">
         <Button
           type="button"
-          className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
+          className="h-12 gap-2.5 rounded-xl bg-gradient-to-b from-[#2bbfb1] to-[#1f9f94] px-5 text-[15px] font-semibold text-[#03211e] shadow-[0_8px_24px_-10px_rgba(44,196,181,0.7)] hover:from-[#33cbbc] hover:to-[#22aa9e]"
           onClick={() => openWith("income")}
         >
-          <ArrowDownLeft className="h-4 w-4" />
+          <ArrowDownToLine className="h-5 w-5" strokeWidth={2.2} />
           Recebi
         </Button>
         <Button
           type="button"
-          variant="destructive"
-          className="gap-2"
+          variant="outline"
+          className="h-12 gap-2.5 rounded-xl border-[#2bbfb1]/70 bg-[#0a1416] px-5 text-[15px] font-semibold text-white hover:border-[#2bbfb1] hover:bg-[#0f2224] hover:text-white dark:border-[#2bbfb1]/70 dark:bg-[#0a1416] dark:hover:bg-[#0f2224]"
           onClick={() => openWith("expense")}
         >
-          <ArrowUpRight className="h-4 w-4" />
+          <ArrowUpRight className="h-5 w-5" strokeWidth={2.2} />
           Gastei
         </Button>
       </div>

@@ -3,7 +3,7 @@
 const MONTH_NAMES = [
   "Janeiro",
   "Fevereiro",
-  "Marco",
+  "Março",
   "Abril",
   "Maio",
   "Junho",
@@ -15,7 +15,7 @@ const MONTH_NAMES = [
   "Dezembro",
 ]
 
-const MONTH_SHORT = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
+export const MONTH_SHORT = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
 
 const pad = (n: number) => String(n).padStart(2, "0")
 

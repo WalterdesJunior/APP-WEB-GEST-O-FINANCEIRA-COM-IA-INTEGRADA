@@ -1,12 +1,14 @@
 "use client"
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
+import { BarChart3 } from "lucide-react"
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
+import { DashCard, DashCardHeader } from "@/components/dashboard/dash-card"
 import { formatCurrency } from "@/lib/store"
+import { useIsMobile } from "@/components/ui/use-mobile"
 
-// Cores validadas para daltonismo no fundo escuro (verde = renda, vermelho = despesas)
-const INCOME_COLOR = "#00b870"
-const EXPENSE_COLOR = "#e23439"
+// Cores validadas para daltonismo no fundo escuro (verde-azulado = renda, vermelho = despesas)
+const INCOME_COLOR = "#22b3a5"
+const EXPENSE_COLOR = "#ef4b5a"
 
 export interface MonthBar {
   /** "AAAA-MM" */
@@ -28,97 +30,124 @@ interface MonthlyChartProps {
 const compact = (value: number) =>
   value >= 1000 ? `${(value / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}k` : `${value}`
 
+function Legend() {
+  return (
+    <div className="ml-auto hidden items-center gap-5 text-sm text-[#c9d3d4] sm:flex">
+      <span className="flex items-center gap-2">
+        <span className="h-3 w-3 rounded-full" style={{ backgroundColor: INCOME_COLOR }} />
+        Renda
+      </span>
+      <span className="flex items-center gap-2">
+        <span className="h-3 w-3 rounded-full" style={{ backgroundColor: EXPENSE_COLOR }} />
+        Despesas
+      </span>
+    </div>
+  )
+}
+
 /** Renda x despesas por mes (como o grafico da planilha). */
 export function MonthlyChart({ data, selected, onSelect }: MonthlyChartProps) {
+  // No celular o nome do mes fica curto ("nov") para caber
+  const narrow = useIsMobile()
   return (
-    <Card className="border-border bg-card">
-      <CardHeader>
-        <CardTitle className="text-base font-medium">Renda x Despesas por mes</CardTitle>
-        <div className="flex gap-4 text-xs text-muted-foreground">
-          <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: INCOME_COLOR }} />
+    <DashCard className="h-full">
+      <div className="flex h-full flex-col gap-3 p-5">
+        <DashCardHeader icon={BarChart3} title="Renda x Despesas por mês" right={<Legend />} />
+        <div className="flex gap-5 text-sm text-[#c9d3d4] sm:hidden">
+          <span className="flex items-center gap-2">
+            <span className="h-3 w-3 rounded-full" style={{ backgroundColor: INCOME_COLOR }} />
             Renda
           </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: EXPENSE_COLOR }} />
+          <span className="flex items-center gap-2">
+            <span className="h-3 w-3 rounded-full" style={{ backgroundColor: EXPENSE_COLOR }} />
             Despesas
           </span>
         </div>
-      </CardHeader>
-      <CardContent>
-        <div className="h-[220px]" aria-hidden="true">
+
+        <div className="h-[200px] min-h-[200px] flex-1" aria-hidden="true">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={data}
-              margin={{ left: -12, right: 4, top: 4 }}
-              barGap={2}
-              barCategoryGap="22%"
+              margin={{ left: -14, right: 0, top: 8, bottom: 0 }}
+              barGap={6}
+              barCategoryGap="26%"
               onClick={(state) => {
                 const key = data[Number(state?.activeTooltipIndex)]?.key
                 if (key && onSelect) onSelect(key)
               }}
             >
+              <defs>
+                <linearGradient id="bar-income" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#2cc4b5" />
+                  <stop offset="100%" stopColor="#167f78" />
+                </linearGradient>
+                <linearGradient id="bar-expense" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#f25462" />
+                  <stop offset="100%" stopColor="#a8303c" />
+                </linearGradient>
+              </defs>
+              <CartesianGrid vertical={false} stroke="#ffffff" strokeOpacity={0.05} />
               <XAxis
                 dataKey="label"
                 interval={0}
                 axisLine={false}
                 tickLine={false}
-                tick={({ x, y, payload, index }) => (
-                  <text
-                    x={x}
-                    y={Number(y) + 12}
-                    textAnchor="middle"
-                    fontSize={12}
-                    fontWeight={data[index]?.key === selected ? 700 : 400}
-                    fill={data[index]?.key === selected ? "oklch(0.95 0 0)" : "oklch(0.65 0 0)"}
-                  >
-                    {payload.value}
-                  </text>
-                )}
+                height={34}
+                tick={({ x, y, payload, index }) => {
+                  const active = data[index]?.key === selected
+                  return (
+                    <g transform={`translate(${x},${Number(y) + 14})`}>
+                      {active && (
+                        <rect x={narrow ? -21 : -29} y={-12} width={narrow ? 42 : 58} height={26} rx={8} fill="#1b2629" />
+                      )}
+                      <text
+                        textAnchor="middle"
+                        dy={5}
+                        fontSize={narrow ? 12 : 14}
+                        fontWeight={active ? 700 : 400}
+                        fill={active ? "#ffffff" : "#b4bfc1"}
+                      >
+                        {narrow ? String(payload.value).slice(0, 3) : payload.value}
+                      </text>
+                    </g>
+                  )
+                }}
               />
               <YAxis
                 axisLine={false}
                 tickLine={false}
-                width={44}
-                tick={{ fill: "oklch(0.65 0 0)", fontSize: 11 }}
+                width={46}
+                tick={{ fill: "#b4bfc1", fontSize: 13 }}
                 tickFormatter={compact}
               />
               <Tooltip
-                cursor={{ fill: "oklch(1 0 0 / 0.05)" }}
+                cursor={{ fill: "rgba(255,255,255,0.04)", radius: 8 }}
                 content={({ active, payload, label }) => {
                   if (!active || !payload?.length) return null
                   const row = payload[0].payload as MonthBar
                   const saldo = row.income - row.expenses
                   return (
-                    <div className="rounded-lg border border-border bg-popover px-3 py-2 text-sm shadow-lg">
-                      <p className="font-medium text-popover-foreground">{label}</p>
-                      <p className="text-popover-foreground">Renda: {formatCurrency(row.income)}</p>
-                      <p className="text-popover-foreground">Despesas: {formatCurrency(row.expenses)}</p>
-                      <p className="font-medium text-popover-foreground">Saldo: {formatCurrency(saldo)}</p>
+                    <div className="rounded-lg border border-white/10 bg-popover px-3 py-2 text-sm shadow-lg">
+                      <p className="font-medium text-white">{label}</p>
+                      <p className="text-[#dbe3e4]">Renda: {formatCurrency(row.income)}</p>
+                      <p className="text-[#dbe3e4]">Despesas: {formatCurrency(row.expenses)}</p>
+                      <p className="font-medium text-white">Saldo: {formatCurrency(saldo)}</p>
                     </div>
                   )
                 }}
               />
-              <Bar dataKey="income" name="Renda" radius={[4, 4, 0, 0]} maxBarSize={28} className="cursor-pointer">
-                {data.map((d) => (
-                  <Cell key={d.key} fill={INCOME_COLOR} fillOpacity={!selected || d.key === selected ? 1 : 0.45} />
-                ))}
-              </Bar>
-              <Bar dataKey="expenses" name="Despesas" radius={[4, 4, 0, 0]} maxBarSize={28} className="cursor-pointer">
-                {data.map((d) => (
-                  <Cell key={d.key} fill={EXPENSE_COLOR} fillOpacity={!selected || d.key === selected ? 1 : 0.45} />
-                ))}
-              </Bar>
+              <Bar dataKey="income" name="Renda" fill="url(#bar-income)" radius={[4, 4, 0, 0]} maxBarSize={24} className="cursor-pointer" />
+              <Bar dataKey="expenses" name="Despesas" fill="url(#bar-expense)" radius={[4, 4, 0, 0]} maxBarSize={24} className="cursor-pointer" />
             </BarChart>
           </ResponsiveContainer>
         </div>
 
         {/* Mesmos dados em tabela, para leitores de tela */}
         <table className="sr-only">
-          <caption>Renda e despesas por mes</caption>
+          <caption>Renda e despesas por mês</caption>
           <thead>
             <tr>
-              <th>Mes</th>
+              <th>Mês</th>
               <th>Renda</th>
               <th>Despesas</th>
             </tr>
@@ -133,10 +162,7 @@ export function MonthlyChart({ data, selected, onSelect }: MonthlyChartProps) {
             ))}
           </tbody>
         </table>
-        {onSelect && (
-          <p className="mt-2 text-center text-xs text-muted-foreground">Toque num mes para ver os detalhes</p>
-        )}
-      </CardContent>
-    </Card>
+      </div>
+    </DashCard>
   )
 }

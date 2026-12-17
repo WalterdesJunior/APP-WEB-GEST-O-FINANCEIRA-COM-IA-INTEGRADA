@@ -1,88 +1,145 @@
 "use client"
 
-import { ArrowDownLeft, ArrowUpRight } from "lucide-react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { categoryLabels, type Transaction } from "@/lib/types"
-import { formatCurrency, formatDate } from "@/lib/store"
-import { installmentLabel } from "@/components/transactions/transaction-list"
-import { cn } from "@/lib/utils"
+import { ArrowDown, ArrowUp, CalendarCheck, Check, MoreVertical, Pencil, Rows3, Undo2 } from "lucide-react"
 import Link from "next/link"
+import { DashCard, DashCardHeader } from "@/components/dashboard/dash-card"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { categoryLabels, type Transaction } from "@/lib/types"
+import { formatCurrency, todayISO } from "@/lib/store"
+import { installmentLabel, isPaid } from "@/components/transactions/transaction-list"
+import { cn } from "@/lib/utils"
 
 interface RecentTransactionsProps {
   transactions: Transaction[]
   title?: string
+  onEdit?: (t: Transaction) => void
+  onTogglePaid?: (t: Transaction) => void
+  limit?: number
 }
+
+const ddmm = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}`
 
 export function RecentTransactions({
   transactions,
-  title = "Transacoes Recentes",
+  title = "Lançamentos",
+  onEdit,
+  onTogglePaid,
+  limit = 4,
 }: RecentTransactionsProps) {
-  const recentTransactions = [...transactions]
+  const rows = [...transactions]
     .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
-    .slice(0, 5)
+    .slice(0, limit)
+  const today = todayISO()
 
   return (
-    <Card className="border-border bg-card">
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="text-base font-medium">{title}</CardTitle>
-        <Button variant="ghost" size="sm" asChild>
-          <Link href="/transacoes" className="text-primary hover:text-primary/80">
-            Ver mes
-          </Link>
-        </Button>
-      </CardHeader>
-      <CardContent>
-        <div className="space-y-3">
-          {recentTransactions.length === 0 && (
-            <p className="py-6 text-center text-sm text-muted-foreground">
-              Nada lancado neste mes
-            </p>
-          )}
-          {recentTransactions.map((transaction) => (
-            <div
-              key={transaction.id}
-              className="flex items-center justify-between gap-3 rounded-lg bg-secondary/50 p-3 transition-colors hover:bg-secondary"
-            >
-              <div className="flex min-w-0 items-center gap-3">
-                <div
+    <DashCard className="h-full">
+      <div className="flex h-full flex-col gap-2 p-5">
+        <DashCardHeader icon={Rows3} title={title} href="/transacoes" className="mb-1" />
+        {rows.length === 0 && (
+          <p className="flex flex-1 items-center justify-center py-10 text-sm text-[#b4bfc1]">
+            Nada lançado neste mês
+          </p>
+        )}
+        <ul className="divide-y divide-white/[0.07]" data-testid="recent-list">
+          {rows.map((t) => {
+            const income = t.type === "income"
+            const paid = isPaid(t)
+            const tag = installmentLabel(t)
+            return (
+              <li key={t.id} className="flex items-center gap-3 py-3 sm:gap-4">
+                <span
                   className={cn(
-                    "flex h-10 w-10 shrink-0 items-center justify-center rounded-full",
-                    transaction.type === "income"
-                      ? "bg-primary/20 text-primary"
-                      : "bg-destructive/20 text-destructive"
+                    "flex h-11 w-11 shrink-0 items-center justify-center rounded-full",
+                    income ? "bg-[#103133]" : "bg-[#3a1419]"
                   )}
                 >
-                  {transaction.type === "income" ? (
-                    <ArrowDownLeft className="h-5 w-5" />
+                  {income ? (
+                    <ArrowDown className="h-5 w-5 text-[#2cc4b5]" strokeWidth={2.4} />
                   ) : (
-                    <ArrowUpRight className="h-5 w-5" />
+                    <ArrowUp className="h-5 w-5 text-[#ff5b6a]" strokeWidth={2.4} />
                   )}
-                </div>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-foreground">
-                    {transaction.description}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {categoryLabels[transaction.category] ?? transaction.category} •{" "}
-                    {formatDate(transaction.date)}
-                    {installmentLabel(transaction) && ` • ${installmentLabel(transaction)}`}
-                  </p>
-                </div>
-              </div>
-              <p
-                className={cn(
-                  "shrink-0 text-sm font-semibold",
-                  transaction.type === "income" ? "text-primary" : "text-destructive"
-                )}
-              >
-                {transaction.type === "income" ? "+" : "-"}
-                {formatCurrency(transaction.amount)}
-              </p>
-            </div>
-          ))}
-        </div>
-      </CardContent>
-    </Card>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onEdit?.(t)}
+                  disabled={!onEdit}
+                  className="min-w-0 flex-1 text-left"
+                  aria-label={onEdit ? `Editar ${t.description}` : undefined}
+                >
+                  <span className="block truncate text-[15px] font-semibold text-white">{t.description}</span>
+                  <span className="block truncate text-[13px] text-[#b4bfc1]">
+                    <span className="sm:hidden">{ddmm(t.date)}{!paid && (income ? " · a receber" : " · a pagar")} • </span>
+                    {categoryLabels[t.category] ?? t.category}
+                    {tag && ` • ${tag}`}
+                  </span>
+                </button>
+                <span className="hidden w-14 shrink-0 text-right sm:block">
+                  <span className="block text-[15px] text-[#dbe3e4]">{ddmm(t.date)}</span>
+                  {!paid && (
+                    <span
+                      className={cn(
+                        "block text-[11px] font-medium",
+                        !income && t.date < today ? "text-[#ff6b78]" : "text-[#f5b04a]"
+                      )}
+                    >
+                      {!income && t.date < today ? "atrasada" : income ? "a receber" : "a pagar"}
+                    </span>
+                  )}
+                </span>
+                <span
+                  className={cn(
+                    "shrink-0 whitespace-nowrap text-right text-[15px] font-semibold sm:w-32 sm:text-base",
+                    income ? "text-[#2cc4b5]" : "text-[#ff5b6a]",
+                    !paid && "opacity-70"
+                  )}
+                >
+                  {income ? "+" : "-"}
+                  {formatCurrency(t.amount)}
+                </span>
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    className="-mr-2 flex h-9 w-7 shrink-0 items-center justify-center rounded-md text-[#c9d3d4] outline-none hover:bg-white/5 hover:text-white focus-visible:ring-2 focus-visible:ring-ring"
+                    aria-label={`Opções de ${t.description}`}
+                  >
+                    <MoreVertical className="h-5 w-5" />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-56">
+                    {onTogglePaid && (
+                      <DropdownMenuItem onSelect={() => onTogglePaid(t)}>
+                        {paid ? <Undo2 className="h-4 w-4" /> : <Check className="h-4 w-4" />}
+                        {paid
+                          ? "Desmarcar (tirar da carteira)"
+                          : income
+                          ? "Marcar como recebido"
+                          : "Marcar como pago"}
+                      </DropdownMenuItem>
+                    )}
+                    {onEdit && (
+                      <DropdownMenuItem onSelect={() => onEdit(t)}>
+                        <Pencil className="h-4 w-4" />
+                        Editar ou excluir
+                      </DropdownMenuItem>
+                    )}
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem asChild>
+                      <Link href="/transacoes">
+                        <CalendarCheck className="h-4 w-4" />
+                        Abrir Controle do mês
+                      </Link>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+    </DashCard>
   )
 }

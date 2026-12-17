@@ -1,74 +1,66 @@
 "use client"
 
-import { AlertTriangle, Lightbulb, Trophy } from "lucide-react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
+import Link from "next/link"
+import {
+  ChevronRight,
+  CreditCard,
+  Lightbulb,
+  PiggyBank,
+  Sparkles,
+  Trophy,
+  TriangleAlert,
+  type LucideIcon,
+} from "lucide-react"
+import { DashCard, DashCardHeader } from "@/components/dashboard/dash-card"
 import type { Insight } from "@/lib/types"
 import { cn } from "@/lib/utils"
-import Link from "next/link"
 
 interface InsightsPreviewProps {
   insights: Insight[]
 }
 
-const insightIcons = {
-  warning: AlertTriangle,
-  tip: Lightbulb,
-  achievement: Trophy,
-}
-
-const insightStyles = {
-  warning: "bg-warning/10 text-warning",
-  tip: "bg-primary/10 text-primary",
-  achievement: "bg-chart-3/20 text-chart-3",
+function iconFor(insight: Insight): { icon: LucideIcon; tone: string } {
+  if (insight.id.startsWith("goal") || insight.type === "achievement")
+    return { icon: Trophy, tone: "bg-[#2b2210] text-[#f5b04a]" }
+  if (insight.id === "top-category") return { icon: CreditCard, tone: "bg-[#12302f] text-[#2cc4b5]" }
+  if (insight.id.includes("savings") || insight.id === "negative-balance")
+    return { icon: PiggyBank, tone: "bg-[#12302f] text-[#2cc4b5]" }
+  if (insight.type === "warning") return { icon: TriangleAlert, tone: "bg-[#2b2210] text-[#f5b04a]" }
+  return { icon: Lightbulb, tone: "bg-[#12302f] text-[#2cc4b5]" }
 }
 
 export function InsightsPreview({ insights }: InsightsPreviewProps) {
-  const topInsights = insights.slice(0, 3)
+  const top = insights.slice(0, 3)
 
   return (
-    <Card className="border-border bg-card">
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="text-base font-medium">Insights de IA</CardTitle>
-        <Button variant="ghost" size="sm" asChild>
-          <Link href="/insights" className="text-primary hover:text-primary/80">
-            Ver todos
-          </Link>
-        </Button>
-      </CardHeader>
-      <CardContent>
-        <div className="space-y-3">
-          {topInsights.map((insight) => {
-            const Icon = insightIcons[insight.type]
-
+    <DashCard className="h-full">
+      <div className="flex h-full flex-col gap-4 p-5">
+        <DashCardHeader icon={Sparkles} title="Insights de IA" href="/insights" />
+        <ul className="flex flex-1 flex-col gap-2.5">
+          {top.map((insight) => {
+            const { icon: Icon, tone } = iconFor(insight)
             return (
-              <div
-                key={insight.id}
-                className="rounded-lg bg-secondary/50 p-3 transition-colors hover:bg-secondary"
-              >
-                <div className="flex items-start gap-3">
-                  <div
-                    className={cn(
-                      "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg",
-                      insightStyles[insight.type]
-                    )}
-                  >
-                    <Icon className="h-4 w-4" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium text-foreground">
-                      {insight.title}
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground line-clamp-2">
+              <li key={insight.id}>
+                <Link
+                  href="/insights"
+                  className="flex items-center gap-4 rounded-xl bg-[#111a1c] px-3.5 py-3 transition-colors hover:bg-[#152124]"
+                >
+                  <span className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-xl", tone)}>
+                    <Icon className="h-6 w-6" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="line-clamp-2 text-[15px] font-medium leading-snug text-white sm:line-clamp-1">{insight.title}</span>
+                    <span className="mt-0.5 line-clamp-2 text-[13px] text-[#b4bfc1] sm:line-clamp-1">
                       {insight.description}
-                    </p>
-                  </div>
-                </div>
-              </div>
+                    </span>
+                  </span>
+                  <ChevronRight className="h-5 w-5 shrink-0 text-[#c9d3d4]" />
+                </Link>
+              </li>
             )
           })}
-        </div>
-      </CardContent>
-    </Card>
+        </ul>
+      </div>
+    </DashCard>
   )
 }

@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 import { BalanceCard } from "@/components/dashboard/balance-card"
 import { ExpenseChart } from "@/components/dashboard/expense-chart"
 import { MonthlyChart, type MonthBar } from "@/components/dashboard/monthly-chart"
@@ -10,15 +10,15 @@ import { InsightsPreview } from "@/components/dashboard/insights-preview"
 import { PageHeader } from "@/components/layout/page-header"
 import { MonthPicker } from "@/components/month/month-picker"
 import { TransactionForm } from "@/components/transactions/transaction-form"
+import { useTransactionActions } from "@/components/transactions/use-transaction-actions"
 import { useFinance } from "@/lib/finance-context"
 import { useMonth } from "@/lib/month-context"
 import { walletFor } from "@/lib/wallet"
 import { monthLabel, monthOf, monthShortLabel, shiftMonth } from "@/lib/month"
+import type { Transaction } from "@/lib/types"
 import {
-  calculateBalance,
   calculateTotalIncome,
   calculateTotalExpenses,
-  formatCurrency,
   generateInsights,
   getExpensesByCategory,
 } from "@/lib/store"
@@ -26,12 +26,13 @@ import {
 export default function DashboardPage() {
   const { transactions, goals, addTransaction } = useFinance()
   const { month, setMonth } = useMonth()
+  const { handleDelete, handleDeleteGroup, handleTogglePaid } = useTransactionActions()
+  const [editing, setEditing] = useState<Transaction | null>(null)
 
   const summary = useMemo(() => {
     const monthTx = transactions.filter((t) => monthOf(t.date) === month)
     return {
       monthTx,
-      balance: calculateBalance(monthTx),
       income: calculateTotalIncome(monthTx),
       expenses: calculateTotalExpenses(monthTx),
       wallet: walletFor(transactions, month),
@@ -54,45 +55,45 @@ export default function DashboardPage() {
   const name = monthLabel(month).split(" ")[0]
 
   return (
-    <div className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
+    <div className="mx-auto max-w-[1360px] px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
       <PageHeader
         title="Dashboard"
-        description="Resumo do mes: o que entrou, o que saiu e quanto sobrou."
-        action={<TransactionForm onSubmit={addTransaction} />}
+        description="Resumo do mês: acompanhe suas finanças de forma simples e inteligente."
+        action={
+          <>
+            <TransactionForm
+              onSubmit={addTransaction}
+              editing={editing}
+              onEditClose={() => setEditing(null)}
+              onDelete={handleDelete}
+              onDeleteGroup={handleDeleteGroup}
+            />
+            <MonthPicker className="sm:min-w-52" />
+          </>
+        }
       />
 
-      <MonthPicker className="mb-4" />
-
-      <div className="grid gap-4 md:gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-          <BalanceCard
-            title="Na carteira"
-            balance={summary.wallet.wallet}
-            income={summary.wallet.receivedIn}
-            expenses={summary.wallet.paidOut}
-            incomeLabel={`Ja entrou em ${name}`}
-            expensesLabel={`Ja saiu em ${name}`}
-            footnote={
-              summary.wallet.pending.length > 0
-                ? `${summary.wallet.pending.length} para marcar no checklist · se tudo for marcado: ${formatCurrency(
-                    summary.wallet.forecast
-                  )}`
-                : undefined
-            }
-          />
-        </div>
-        <div className="lg:col-span-1">
-          <InsightsPreview insights={summary.insights} />
-        </div>
+      <div className="grid gap-5 min-[1400px]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <BalanceCard
+          wallet={summary.wallet}
+          plannedIncome={summary.income}
+          plannedExpenses={summary.expenses}
+        />
+        <InsightsPreview insights={summary.insights} />
       </div>
 
-      <div className="mt-4 grid gap-4 md:mt-6 md:gap-6 xl:grid-cols-2">
+      <div className="mt-5 grid gap-5 min-[1400px]:grid-cols-[minmax(0,0.78fr)_minmax(0,1fr)]">
         <ExpenseChart data={summary.byCategory} />
         <MonthlyChart data={summary.monthly} selected={month} onSelect={setMonth} />
       </div>
 
-      <div className="mt-4 grid gap-4 md:mt-6 md:gap-6 xl:grid-cols-2">
-        <RecentTransactions transactions={summary.monthTx} title={`Lancamentos de ${name}`} />
+      <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <RecentTransactions
+          transactions={summary.monthTx}
+          title={`Lançamentos de ${name}`}
+          onEdit={setEditing}
+          onTogglePaid={handleTogglePaid}
+        />
         <GoalsPreview goals={goals} />
       </div>
     </div>

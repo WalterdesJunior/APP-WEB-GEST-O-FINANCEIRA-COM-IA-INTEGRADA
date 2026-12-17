@@ -1,14 +1,14 @@
 import {
   CalendarCheck,
-  LayoutDashboard,
+  House,
   Lightbulb,
   MessageSquare,
   Target,
 } from "lucide-react"
 
 export const navigation = [
-  { name: "Dashboard", short: "Inicio", href: "/", icon: LayoutDashboard },
-  { name: "Controle do mes", short: "Mes", href: "/transacoes", icon: CalendarCheck },
+  { name: "Dashboard", short: "Início", href: "/", icon: House },
+  { name: "Controle do mês", short: "Mês", href: "/transacoes", icon: CalendarCheck },
   { name: "Metas", short: "Metas", href: "/metas", icon: Target },
   { name: "Chat IA", short: "Chat IA", href: "/chat", icon: MessageSquare },
   { name: "Insights", short: "Insights", href: "/insights", icon: Lightbulb },

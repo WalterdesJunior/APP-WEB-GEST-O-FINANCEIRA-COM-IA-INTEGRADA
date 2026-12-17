@@ -90,22 +90,23 @@ export default function MesPage() {
   const emptyMonth = monthTx.length === 0
 
   return (
-    <div className="mx-auto max-w-5xl p-4 sm:p-6 lg:p-8">
+    <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
       <PageHeader
-        title="Controle do mes"
-        description="Anote a renda e as contas do mes e marque quando pagar"
+        title="Controle do mês"
+        description="Anote a renda e as contas do mês e marque quando pagar."
         action={
-          <TransactionForm
-            onSubmit={addTransaction}
-            editing={editing}
-            onEditClose={() => setEditing(null)}
-            onDelete={handleDelete}
-            onDeleteGroup={handleDeleteGroup}
-          />
+          <>
+            <TransactionForm
+              onSubmit={addTransaction}
+              editing={editing}
+              onEditClose={() => setEditing(null)}
+              onDelete={handleDelete}
+              onDeleteGroup={handleDeleteGroup}
+            />
+            <MonthPicker className="sm:min-w-52" />
+          </>
         }
       />
-
-      <MonthPicker className="mb-4" />
 
       <Card className="mb-6 gap-3 border-border bg-card py-4 sm:py-5" data-testid="month-summary">
         <CardContent className="space-y-4 px-4 sm:px-6">
@@ -197,7 +198,7 @@ export default function MesPage() {
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section>
+        <section className="min-w-0">
           <header className="mb-2 flex items-baseline justify-between">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-primary">Renda mensal</h2>
             <span className="text-sm font-semibold text-primary">{formatCurrency(sum(incomes))}</span>
@@ -212,7 +213,7 @@ export default function MesPage() {
           />
         </section>
 
-        <section>
+        <section className="min-w-0">
           <header className="mb-2 flex items-baseline justify-between">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-destructive">
               Despesas mensais

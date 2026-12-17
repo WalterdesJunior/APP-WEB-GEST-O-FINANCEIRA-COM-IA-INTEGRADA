@@ -260,9 +260,9 @@ export function generateInsights(transactions: Transaction[], goals: Goal[]): In
     insights.push({
       id: "start",
       type: "tip",
-      title: "Comece registrando suas transacoes",
+      title: "Comece registrando seus lançamentos",
       description:
-        "Adicione suas entradas e saidas para receber analises personalizadas sobre seus gastos.",
+        "Adicione suas entradas e saídas para receber análises personalizadas sobre seus gastos.",
       createdAt: now,
     })
     return insights
@@ -274,26 +274,26 @@ export function generateInsights(transactions: Transaction[], goals: Goal[]): In
       insights.push({
         id: "negative-balance",
         type: "warning",
-        title: "Voce esta gastando mais do que ganha",
-        description: `Suas saidas superam as entradas em ${formatCurrency(expenses - income)}. Revise os gastos nao essenciais.`,
+        title: "Você está gastando mais do que ganha",
+        description: `Suas saídas superam as entradas em ${formatCurrency(expenses - income)}. Revise os gastos não essenciais.`,
         createdAt: now,
       })
     } else if (savingsRate >= 0.2) {
       insights.push({
         id: "good-savings",
         type: "achievement",
-        title: `Voce esta guardando ${(savingsRate * 100).toFixed(0)}% da sua renda`,
+        title: `Você está guardando ${(savingsRate * 100).toFixed(0)}% da sua renda`,
         description:
-          "Otimo! Guardar 20% ou mais da renda e uma excelente pratica. Considere direcionar o excedente para suas metas.",
+          "Ótimo! Guardar 20% ou mais da renda é uma excelente prática. Considere direcionar o excedente para suas metas.",
         createdAt: now,
       })
     } else {
       insights.push({
         id: "low-savings",
         type: "tip",
-        title: `Sua taxa de economia e de ${(savingsRate * 100).toFixed(0)}%`,
+        title: `Sua taxa de economia é de ${(savingsRate * 100).toFixed(0)}%`,
         description:
-          "Uma referencia comum e a regra 50/30/20: 50% para necessidades, 30% para desejos e 20% para poupar.",
+          "Uma referência comum é a regra 50/30/20: 50% para necessidades, 30% para desejos e 20% para poupar.",
         createdAt: now,
       })
     }
@@ -308,9 +308,9 @@ export function generateInsights(transactions: Transaction[], goals: Goal[]): In
     insights.push({
       id: "top-category",
       type: share > 0.4 ? "warning" : "tip",
-      title: `${categoryLabels[cat as CategoryType] ?? cat} e sua maior despesa`,
-      description: `Representa ${(share * 100).toFixed(0)}% das suas saidas (${formatCurrency(value)}).${
-        share > 0.4 ? " Vale a pena ver se ha espaco para reduzir." : ""
+      title: `${categoryLabels[cat as CategoryType] ?? cat} é sua maior despesa`,
+      description: `Representa ${(share * 100).toFixed(0)}% das suas saídas (${formatCurrency(value)}).${
+        share > 0.4 ? " Vale a pena ver se há espaço para reduzir." : ""
       }`,
       createdAt: now,
     })
@@ -322,7 +322,7 @@ export function generateInsights(transactions: Transaction[], goals: Goal[]): In
       id: "leisure",
       type: "tip",
       title: "Revise gastos com lazer e assinaturas",
-      description: `Lazer consome ${((leisure / income) * 100).toFixed(0)}% da sua renda. Assinaturas pouco usadas sao um bom ponto de partida para economizar.`,
+      description: `Lazer consome ${((leisure / income) * 100).toFixed(0)}% da sua renda. Assinaturas pouco usadas são um bom ponto de partida para economizar.`,
       createdAt: now,
     })
   }
@@ -333,8 +333,8 @@ export function generateInsights(transactions: Transaction[], goals: Goal[]): In
       insights.push({
         id: `goal-done-${goal.id}`,
         type: "achievement",
-        title: `Meta "${goal.name}" concluida!`,
-        description: `Parabens! Voce juntou ${formatCurrency(goal.currentAmount)}.`,
+        title: `Meta "${goal.name}" concluída!`,
+        description: `Parabéns! Você juntou ${formatCurrency(goal.currentAmount)}.`,
         createdAt: now,
       })
     } else if (progress >= 0.5) {
@@ -342,7 +342,7 @@ export function generateInsights(transactions: Transaction[], goals: Goal[]): In
         id: `goal-half-${goal.id}`,
         type: "achievement",
         title: `Mais da metade da meta "${goal.name}"`,
-        description: `Voce ja tem ${(progress * 100).toFixed(0)}% do valor. Faltam ${formatCurrency(goal.targetAmount - goal.currentAmount)}.`,
+        description: `Você já tem ${(progress * 100).toFixed(0)}% do valor. Faltam ${formatCurrency(goal.targetAmount - goal.currentAmount)}.`,
         createdAt: now,
       })
     } else {
@@ -358,7 +358,7 @@ export function generateInsights(transactions: Transaction[], goals: Goal[]): In
           id: `goal-plan-${goal.id}`,
           type: "tip",
           title: `Plano para "${goal.name}"`,
-          description: `Guardando ${formatCurrency((goal.targetAmount - goal.currentAmount) / monthsLeft)} por mes voce alcanca a meta no prazo.`,
+          description: `Guardando ${formatCurrency((goal.targetAmount - goal.currentAmount) / monthsLeft)} por mês você alcança a meta no prazo.`,
           createdAt: now,
         })
       } else {

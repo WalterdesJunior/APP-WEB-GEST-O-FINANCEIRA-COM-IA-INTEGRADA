@@ -1,68 +1,91 @@
 "use client"
 
-import { Target } from "lucide-react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Progress } from "@/components/ui/progress"
+import {
+  Car,
+  GraduationCap,
+  House,
+  Laptop,
+  Plane,
+  Shield,
+  Smartphone,
+  Target,
+  Trophy,
+  type LucideIcon,
+} from "lucide-react"
+import { DashCard, DashCardHeader } from "@/components/dashboard/dash-card"
 import type { Goal } from "@/lib/types"
 import { formatCurrency } from "@/lib/store"
-import Link from "next/link"
 
 interface GoalsPreviewProps {
   goals: Goal[]
 }
 
+const ICONS: [RegExp, LucideIcon][] = [
+  [/casa|apart|reforma|reserva|emerg/i, House],
+  [/carro|moto|veic|viagem|ferias|férias/i, Car],
+  [/aviao|avião|passagem|intercambio/i, Plane],
+  [/notebook|computador|\bpc\b|laptop/i, Laptop],
+  [/celular|iphone|telefone/i, Smartphone],
+  [/faculdade|curso|estudo|escola/i, GraduationCap],
+  [/seguro|protec/i, Shield],
+]
+
+const iconFor = (name: string) => ICONS.find(([re]) => re.test(name))?.[1] ?? Target
+
 export function GoalsPreview({ goals }: GoalsPreviewProps) {
-  const topGoals = goals.slice(0, 3)
+  const top = goals.slice(0, 3)
 
   return (
-    <Card className="border-border bg-card">
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="text-base font-medium">Minhas Metas</CardTitle>
-        <Button variant="ghost" size="sm" asChild>
-          <Link href="/metas" className="text-primary hover:text-primary/80">
-            Ver todas
-          </Link>
-        </Button>
-      </CardHeader>
-      <CardContent>
-        <div className="space-y-4">
-          {topGoals.length === 0 && (
-            <p className="py-6 text-center text-sm text-muted-foreground">
-              Nenhuma meta criada ainda
-            </p>
-          )}
-          {topGoals.map((goal) => {
-            const progress = Math.min(
-              goal.targetAmount > 0 ? (goal.currentAmount / goal.targetAmount) * 100 : 0,
-              100
-            )
-
+    <DashCard className="h-full">
+      <div className="flex h-full flex-col gap-4 p-5">
+        <DashCardHeader
+          icon={Trophy}
+          iconClassName="text-[#f5b04a]"
+          title="Minhas Metas"
+          href="/metas"
+          linkLabel="Ver todas"
+        />
+        {top.length === 0 && (
+          <p className="flex flex-1 items-center justify-center py-10 text-sm text-[#b4bfc1]">
+            Nenhuma meta criada ainda
+          </p>
+        )}
+        <ul className="flex flex-col gap-4">
+          {top.map((goal) => {
+            const pct = Math.min(goal.targetAmount > 0 ? (goal.currentAmount / goal.targetAmount) * 100 : 0, 100)
+            const Icon = iconFor(goal.name)
             return (
-              <div key={goal.id} className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-                      <Target className="h-4 w-4 text-primary" />
-                    </div>
-                    <span className="truncate text-sm font-medium text-foreground">
-                      {goal.name}
-                    </span>
+              <li key={goal.id} className="flex items-center gap-4">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#12302f]">
+                  <Icon className="h-6 w-6 text-[#2cc4b5]" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="truncate text-[15px] font-medium text-white">{goal.name}</p>
+                    <p className="text-sm font-medium text-white">{Math.round(pct)}%</p>
                   </div>
-                  <span className="text-xs text-muted-foreground">
-                    {progress.toFixed(0)}%
-                  </span>
+                  <div
+                    className="mt-2 h-2 overflow-hidden rounded-full bg-[#1b2629]"
+                    role="progressbar"
+                    aria-valuenow={Math.round(pct)}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-label={`Progresso de ${goal.name}`}
+                  >
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-[#1a9a90] to-[#2cc4b5]"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                  <p className="mt-1.5 text-[13px] text-[#b4bfc1]">
+                    {formatCurrency(goal.currentAmount)} / {formatCurrency(goal.targetAmount)}
+                  </p>
                 </div>
-                <Progress value={progress} className="h-2" />
-                <div className="flex justify-between text-xs text-muted-foreground">
-                  <span>{formatCurrency(goal.currentAmount)}</span>
-                  <span>{formatCurrency(goal.targetAmount)}</span>
-                </div>
-              </div>
+              </li>
             )
           })}
-        </div>
-      </CardContent>
-    </Card>
+        </ul>
+      </div>
+    </DashCard>
   )
 }
