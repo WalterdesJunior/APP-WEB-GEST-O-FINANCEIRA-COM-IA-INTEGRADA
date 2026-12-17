@@ -15,6 +15,8 @@ interface BalanceCardProps {
   title?: string
   /** Linha extra abaixo do saldo (ex.: saldo acumulado) */
   footnote?: string
+  incomeLabel?: string
+  expensesLabel?: string
 }
 
 export function BalanceCard({
@@ -23,6 +25,8 @@ export function BalanceCard({
   expenses,
   title = "Saldo Total",
   footnote,
+  incomeLabel = "Entradas",
+  expensesLabel = "Saidas",
 }: BalanceCardProps) {
   const [showBalance, setShowBalance] = useState(true)
 
@@ -77,7 +81,7 @@ export function BalanceCard({
               <TrendingUp className="h-5 w-5 text-primary" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs text-muted-foreground">Entradas</p>
+              <p className="truncate text-xs text-muted-foreground">{incomeLabel}</p>
               <p className="truncate text-sm font-semibold text-primary">
                 {showBalance ? formatCurrency(income) : "••••"}
               </p>
@@ -89,7 +93,7 @@ export function BalanceCard({
               <TrendingDown className="h-5 w-5 text-destructive" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs text-muted-foreground">Saidas</p>
+              <p className="truncate text-xs text-muted-foreground">{expensesLabel}</p>
               <p className="truncate text-sm font-semibold text-destructive">
                 {showBalance ? formatCurrency(expenses) : "••••"}
               </p>

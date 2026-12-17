@@ -20,21 +20,6 @@ import { cn } from "@/lib/utils"
 
 const sum = (list: Transaction[]) => list.reduce((s, t) => s + t.amount, 0)
 
-function Row({ label, value, tone }: { label: string; value: number; tone?: "income" | "expense" }) {
-  return (
-    <div className="flex justify-between gap-2">
-      <span className="text-muted-foreground">{label}</span>
-      <span
-        className={cn(
-          "font-medium",
-          tone === "income" ? "text-primary" : tone === "expense" || value < 0 ? "text-destructive" : "text-foreground"
-        )}
-      >
-        {formatCurrency(value)}
-      </span>
-    </div>
-  )
-}
 
 export default function MesPage() {
   const {
@@ -65,7 +50,6 @@ export default function MesPage() {
   const allExpenses = monthTx.filter((t) => t.type === "expense")
   const totalIncome = sum(allIncome)
   const totalExpenses = sum(allExpenses)
-  const balance = totalIncome - totalExpenses
   const spentPct = totalIncome > 0 ? (totalExpenses / totalIncome) * 100 : null
   // Carteira: so conta o que foi marcado; o resto fica no checklist
   const w = useMemo(() => walletFor(transactions, month), [transactions, month])
@@ -116,37 +100,43 @@ export default function MesPage() {
 
       <Card className="mb-6 gap-3 border-border bg-card py-4 sm:py-5" data-testid="month-summary">
         <CardContent className="space-y-4 px-4 sm:px-6">
-          <div className="grid grid-cols-3 gap-2 text-center sm:gap-4">
+          <div data-testid="wallet">
+            <p className="text-sm text-muted-foreground">Na carteira</p>
+            <p
+              className={cn(
+                "text-3xl font-bold tracking-tight sm:text-4xl",
+                w.wallet < 0 ? "text-destructive" : "text-foreground"
+              )}
+              data-testid="wallet-total"
+            >
+              {formatCurrency(w.wallet)}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Veio de {prevName}: {formatCurrency(w.carried)}. So conta o que voce ja marcou.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 border-t border-border pt-3">
             <div className="min-w-0">
-              <p className="text-xs text-muted-foreground">Renda do mes</p>
-              <p className="truncate text-base font-bold text-primary sm:text-2xl" data-testid="month-income">
-                {formatCurrency(totalIncome)}
+              <p className="text-xs text-muted-foreground">Ja entrou</p>
+              <p className="truncate text-lg font-bold text-primary sm:text-xl" data-testid="month-income">
+                {formatCurrency(w.receivedIn)}
               </p>
+              <p className="truncate text-xs text-muted-foreground">de {formatCurrency(totalIncome)} previsto</p>
             </div>
             <div className="min-w-0">
-              <p className="text-xs text-muted-foreground">Despesas</p>
-              <p className="truncate text-base font-bold text-destructive sm:text-2xl" data-testid="month-expenses">
-                {formatCurrency(totalExpenses)}
+              <p className="text-xs text-muted-foreground">Ja saiu</p>
+              <p className="truncate text-lg font-bold text-destructive sm:text-xl" data-testid="month-expenses">
+                {formatCurrency(w.paidOut)}
               </p>
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs text-muted-foreground">Saldo</p>
-              <p
-                className={cn(
-                  "truncate text-base font-bold sm:text-2xl",
-                  balance >= 0 ? "text-foreground" : "text-destructive"
-                )}
-                data-testid="month-balance"
-              >
-                {formatCurrency(balance)}
-              </p>
+              <p className="truncate text-xs text-muted-foreground">de {formatCurrency(totalExpenses)} previsto</p>
             </div>
           </div>
 
           {spentPct !== null && (
             <div className="space-y-1.5">
               <div className="flex justify-between text-xs">
-                <span className="text-muted-foreground">Porcentagem da renda gasta</span>
+                <span className="text-muted-foreground">Porcentagem da renda gasta (previsto)</span>
                 <span
                   className={cn(
                     "font-semibold",
@@ -169,26 +159,17 @@ export default function MesPage() {
             </div>
           )}
 
-          <div className="space-y-1.5 border-t border-border pt-3 text-sm" data-testid="wallet">
-            <Row label={`Veio de ${prevName}`} value={w.carried} />
-            <Row label="Ja entrou" value={w.receivedIn} tone="income" />
-            <Row label="Ja saiu" value={-w.paidOut} tone="expense" />
-            <div className="flex justify-between gap-2 border-t border-border pt-1.5 text-base">
-              <span className="font-semibold text-foreground">Na carteira</span>
-              <span
-                className={cn("font-bold", w.wallet < 0 ? "text-destructive" : "text-primary")}
-                data-testid="wallet-total"
-              >
-                {formatCurrency(w.wallet)}
+          {w.pending.length > 0 && (
+            <p
+              className="flex justify-between gap-2 border-t border-border pt-3 text-sm text-muted-foreground"
+              data-testid="forecast"
+            >
+              <span>Se tudo do checklist for marcado, fica</span>
+              <span className={cn("font-semibold", w.forecast < 0 ? "text-destructive" : "text-foreground")}>
+                {formatCurrency(w.forecast)}
               </span>
-            </div>
-            {w.pending.length > 0 && (
-              <p className="flex justify-between gap-2 text-xs text-muted-foreground" data-testid="forecast">
-                <span>Se tudo do checklist for marcado, fica</span>
-                <span className="font-medium text-foreground">{formatCurrency(w.forecast)}</span>
-              </p>
-            )}
-          </div>
+            </p>
+          )}
         </CardContent>
       </Card>
 

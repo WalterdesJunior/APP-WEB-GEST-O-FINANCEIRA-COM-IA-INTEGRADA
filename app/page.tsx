@@ -66,15 +66,19 @@ export default function DashboardPage() {
       <div className="grid gap-4 md:gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <BalanceCard
-            title={`Sobrou em ${name}`}
-            balance={summary.balance}
-            income={summary.income}
-            expenses={summary.expenses}
-            footnote={`Na carteira: ${formatCurrency(summary.wallet.wallet)}${
+            title="Na carteira"
+            balance={summary.wallet.wallet}
+            income={summary.wallet.receivedIn}
+            expenses={summary.wallet.paidOut}
+            incomeLabel={`Ja entrou em ${name}`}
+            expensesLabel={`Ja saiu em ${name}`}
+            footnote={
               summary.wallet.pending.length > 0
-                ? ` · ${summary.wallet.pending.length} para marcar no checklist`
-                : ""
-            }`}
+                ? `${summary.wallet.pending.length} para marcar no checklist · se tudo for marcado: ${formatCurrency(
+                    summary.wallet.forecast
+                  )}`
+                : undefined
+            }
           />
         </div>
         <div className="lg:col-span-1">
