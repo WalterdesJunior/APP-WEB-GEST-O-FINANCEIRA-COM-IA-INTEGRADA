@@ -11,9 +11,19 @@ interface BalanceCardProps {
   balance: number
   income: number
   expenses: number
+  /** Titulo do card (ex.: "Sobrou em Dezembro") */
+  title?: string
+  /** Linha extra abaixo do saldo (ex.: saldo acumulado) */
+  footnote?: string
 }
 
-export function BalanceCard({ balance, income, expenses }: BalanceCardProps) {
+export function BalanceCard({
+  balance,
+  income,
+  expenses,
+  title = "Saldo Total",
+  footnote,
+}: BalanceCardProps) {
   const [showBalance, setShowBalance] = useState(true)
 
   return (
@@ -21,7 +31,7 @@ export function BalanceCard({ balance, income, expenses }: BalanceCardProps) {
       <CardContent className="p-4 sm:p-6">
         <div className="flex items-start justify-between">
           <div className="min-w-0">
-            <p className="text-sm font-medium text-muted-foreground">Saldo Total</p>
+            <p className="text-sm font-medium text-muted-foreground">{title}</p>
             <div className="mt-2 flex items-center gap-2 sm:gap-3">
               <h2 className="text-3xl font-bold tracking-tight sm:text-4xl text-foreground">
                 {showBalance ? formatCurrency(balance) : "R$ ••••••"}
@@ -50,6 +60,11 @@ export function BalanceCard({ balance, income, expenses }: BalanceCardProps) {
             >
               {balance >= 0 ? "Saldo positivo" : "Saldo negativo"}
             </p>
+            {footnote && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                {showBalance ? footnote : "••••"}
+              </p>
+            )}
           </div>
           <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 sm:flex">
             <Wallet className="h-6 w-6 text-primary" />

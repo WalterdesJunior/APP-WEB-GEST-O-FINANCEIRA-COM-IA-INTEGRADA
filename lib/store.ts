@@ -215,13 +215,17 @@ const MONTH_LABELS = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "S
  */
 export function getMonthlySummary(
   transactions: Transaction[],
-  months = 6
+  months = 6,
+  /** Ultimo mes do grafico ("AAAA-MM"); sem ele, usa o mes da transacao mais recente */
+  endMonth?: string
 ): { month: string; income: number; expenses: number }[] {
   const latest = transactions.reduce<Date | null>((acc, t) => {
     const d = parseLocalDate(t.date)
     return !acc || d > acc ? d : acc
   }, null)
-  const end = latest ?? new Date()
+  const end = endMonth
+    ? new Date(Number(endMonth.slice(0, 4)), Number(endMonth.slice(5, 7)) - 1, 1)
+    : latest ?? new Date()
 
   const buckets: { key: string; month: string; income: number; expenses: number }[] = []
   for (let i = months - 1; i >= 0; i--) {
@@ -373,12 +377,38 @@ export function generateInsights(transactions: Transaction[], goals: Goal[]): In
 
 /** Resumo enviado ao assistente de IA para respostas personalizadas. */
 export function buildFinancialSummary(transactions: Transaction[], goals: Goal[]): string {
-  const income = calculateTotalIncome(transactions)
-  const expenses = calculateTotalExpenses(transactions)
-  const categories = Object.entries(getExpensesByCategory(transactions))
+  const today = todayISO()
+  const thisMonth = today.slice(0, 7)
+  const monthTx = transactions.filter((t) => t.date.slice(0, 7) === thisMonth)
+  const pastTx = transactions.filter((t) => t.date <= today)
+
+  const income = calculateTotalIncome(monthTx)
+  const expenses = calculateTotalExpenses(monthTx)
+  const categories = Object.entries(getExpensesByCategory(monthTx))
     .sort((a, b) => b[1] - a[1])
     .map(([c, v]) => `${categoryLabels[c as CategoryType] ?? c}: ${formatCurrency(v)}`)
     .join("; ")
+
+  // Proximos 3 meses: o que ja esta lancado (parcelas, contas, salario fixo)
+  const upcoming: string[] = []
+  for (let i = 1; i <= 3; i++) {
+    const d = parseLocalDate(`${thisMonth}-01`)
+    const key = new Date(d.getFullYear(), d.getMonth() + i, 1)
+    const m = `${key.getFullYear()}-${String(key.getMonth() + 1).padStart(2, "0")}`
+    const tx = transactions.filter((t) => t.date.slice(0, 7) === m)
+    if (tx.length === 0) continue
+    upcoming.push(
+      `${MONTH_LABELS[key.getMonth()]}/${key.getFullYear()}: entradas ${formatCurrency(
+        calculateTotalIncome(tx)
+      )}, saidas ${formatCurrency(calculateTotalExpenses(tx))}`
+    )
+  }
+  const activeInstallments = new Set(
+    transactions
+      .filter((t) => t.type === "expense" && t.installmentGroup && t.date.slice(0, 7) > thisMonth)
+      .map((t) => t.installmentGroup)
+  ).size
+
   const goalsText = goals
     .map(
       (g) =>
@@ -386,11 +416,14 @@ export function buildFinancialSummary(transactions: Transaction[], goals: Goal[]
     )
     .join("; ")
   return [
-    `Total de entradas: ${formatCurrency(income)}`,
-    `Total de saidas: ${formatCurrency(expenses)}`,
-    `Saldo: ${formatCurrency(income - expenses)}`,
-    `Gastos por categoria: ${categories || "nenhum"}`,
+    `Hoje: ${today}`,
+    `Mes atual - entradas: ${formatCurrency(income)}`,
+    `Mes atual - saidas: ${formatCurrency(expenses)}`,
+    `Mes atual - sobra: ${formatCurrency(income - expenses)}`,
+    `Gastos do mes por categoria: ${categories || "nenhum"}`,
+    `Saldo acumulado ate hoje: ${formatCurrency(calculateBalance(pastTx))}`,
+    `Ja lancado nos proximos meses: ${upcoming.join("; ") || "nada"}`,
+    `Compras parceladas ainda em andamento: ${activeInstallments}`,
     `Metas: ${goalsText || "nenhuma"}`,
-    `Quantidade de transacoes: ${transactions.length}`,
   ].join("\n")
 }

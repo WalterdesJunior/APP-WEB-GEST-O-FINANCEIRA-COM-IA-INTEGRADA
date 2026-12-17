@@ -5,14 +5,19 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { categoryLabels, type Transaction } from "@/lib/types"
 import { formatCurrency, formatDate } from "@/lib/store"
+import { installmentLabel } from "@/components/transactions/transaction-list"
 import { cn } from "@/lib/utils"
 import Link from "next/link"
 
 interface RecentTransactionsProps {
   transactions: Transaction[]
+  title?: string
 }
 
-export function RecentTransactions({ transactions }: RecentTransactionsProps) {
+export function RecentTransactions({
+  transactions,
+  title = "Transacoes Recentes",
+}: RecentTransactionsProps) {
   const recentTransactions = [...transactions]
     .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
     .slice(0, 5)
@@ -20,7 +25,7 @@ export function RecentTransactions({ transactions }: RecentTransactionsProps) {
   return (
     <Card className="border-border bg-card">
       <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="text-base font-medium">Transacoes Recentes</CardTitle>
+        <CardTitle className="text-base font-medium">{title}</CardTitle>
         <Button variant="ghost" size="sm" asChild>
           <Link href="/transacoes" className="text-primary hover:text-primary/80">
             Ver todas
@@ -31,7 +36,7 @@ export function RecentTransactions({ transactions }: RecentTransactionsProps) {
         <div className="space-y-3">
           {recentTransactions.length === 0 && (
             <p className="py-6 text-center text-sm text-muted-foreground">
-              Nenhuma transacao registrada
+              Nada lancado neste mes
             </p>
           )}
           {recentTransactions.map((transaction) => (
@@ -59,7 +64,9 @@ export function RecentTransactions({ transactions }: RecentTransactionsProps) {
                     {transaction.description}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {categoryLabels[transaction.category]} • {formatDate(transaction.date)}
+                    {categoryLabels[transaction.category] ?? transaction.category} •{" "}
+                    {formatDate(transaction.date)}
+                    {installmentLabel(transaction) && ` • ${installmentLabel(transaction)}`}
                   </p>
                 </div>
               </div>

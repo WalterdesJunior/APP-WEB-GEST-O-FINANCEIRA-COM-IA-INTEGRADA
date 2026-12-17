@@ -15,6 +15,7 @@ import type { CategoryType, Goal, Transaction, TransactionType } from "./types"
 import { mockGoals, mockTransactions } from "./store"
 import { useAuth } from "./auth-context"
 import { getSupabaseBrowserClient } from "./supabase/client"
+import { addMonthsToDate, splitInstallments } from "./month"
 
 /**
  * Fonte unica dos dados financeiros do app.
@@ -31,7 +32,17 @@ export interface FinanceData {
   goals: Goal[]
 }
 
-export type NewTransaction = Omit<Transaction, "id" | "createdAt">
+export type NewTransaction = Omit<
+  Transaction,
+  "id" | "createdAt" | "installmentGroup" | "installmentNumber" | "installmentTotal"
+>
+
+export interface InstallmentOptions {
+  /** Quantidade de parcelas (2 a 72) */
+  count: number
+  /** "total": o valor informado e o total da compra; "parcela": e o valor de cada parcela */
+  amountIs: "total" | "parcela"
+}
 export type NewGoal = Omit<Goal, "id" | "createdAt">
 
 interface FinanceContextValue extends FinanceData {
@@ -39,8 +50,13 @@ interface FinanceContextValue extends FinanceData {
   ready: boolean
   /** "cloud" = banco de dados (Supabase); "local" = apenas neste navegador */
   mode: "cloud" | "local"
-  addTransaction: (data: NewTransaction) => Promise<void>
+  /** Lanca uma transacao; com `installments`, cria uma parcela em cada mes a partir da data */
+  addTransaction: (data: NewTransaction, installments?: InstallmentOptions) => Promise<void>
   deleteTransaction: (id: string) => Promise<void>
+  /** Exclui todas as parcelas de uma compra parcelada */
+  deleteInstallmentGroup: (groupId: string) => Promise<void>
+  /** Devolve transacoes excluidas (botao "Desfazer") */
+  restoreTransactions: (rows: Transaction[]) => Promise<void>
   addGoal: (data: NewGoal) => Promise<void>
   depositToGoal: (id: string, amount: number) => Promise<void>
   deleteGoal: (id: string) => Promise<void>
@@ -91,6 +107,9 @@ interface TransactionRow {
   category: CategoryType
   date: string
   created_at: string
+  installment_group?: string | null
+  installment_number?: number | null
+  installment_total?: number | null
 }
 
 interface GoalRow {
@@ -110,6 +129,9 @@ const fromTransactionRow = (r: TransactionRow): Transaction => ({
   category: r.category,
   date: r.date,
   createdAt: r.created_at,
+  installmentGroup: r.installment_group ?? null,
+  installmentNumber: r.installment_number ?? null,
+  installmentTotal: r.installment_total ?? null,
 })
 
 const toTransactionRow = (t: Transaction) => ({
@@ -120,6 +142,14 @@ const toTransactionRow = (t: Transaction) => ({
   category: t.category,
   date: t.date,
   created_at: t.createdAt,
+  // So envia os campos de parcela quando existem (compativel com bancos sem o script 003)
+  ...(t.installmentGroup
+    ? {
+        installment_group: t.installmentGroup,
+        installment_number: t.installmentNumber,
+        installment_total: t.installmentTotal,
+      }
+    : {}),
 })
 
 const fromGoalRow = (r: GoalRow): Goal => ({
@@ -144,7 +174,7 @@ async function fetchCloudData(supabase: SupabaseClient): Promise<FinanceData> {
   const [tx, goals] = await Promise.all([
     supabase
       .from("transactions")
-      .select("id, description, amount, type, category, date, created_at")
+      .select("*")
       .order("date", { ascending: false })
       .order("created_at", { ascending: false }),
     supabase
@@ -315,11 +345,34 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   )
 
   const addTransaction = useCallback(
-    async (t: NewTransaction) => {
+    async (t: NewTransaction, installments?: InstallmentOptions) => {
       const before = dataRef.current
-      const tx: Transaction = { ...t, id: newId(), createdAt: new Date().toISOString() }
-      setData((d) => ({ ...d, transactions: [tx, ...d.transactions] }))
-      await runCloud((s) => s.from("transactions").insert(toTransactionRow(tx)), before)
+      const createdAt = new Date().toISOString()
+      let rows: Transaction[]
+
+      if (installments && installments.count >= 2) {
+        const count = Math.min(Math.floor(installments.count), 72)
+        const amounts =
+          installments.amountIs === "total"
+            ? splitInstallments(t.amount, count)
+            : Array.from({ length: count }, () => t.amount)
+        const group = newId()
+        rows = amounts.map((amount, i) => ({
+          ...t,
+          amount,
+          id: newId(),
+          date: addMonthsToDate(t.date, i),
+          createdAt,
+          installmentGroup: group,
+          installmentNumber: i + 1,
+          installmentTotal: count,
+        }))
+      } else {
+        rows = [{ ...t, id: newId(), createdAt }]
+      }
+
+      setData((d) => ({ ...d, transactions: [...rows, ...d.transactions] }))
+      await runCloud((s) => s.from("transactions").insert(rows.map(toTransactionRow)), before)
     },
     [runCloud]
   )
@@ -329,6 +382,34 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       const before = dataRef.current
       setData((d) => ({ ...d, transactions: d.transactions.filter((t) => t.id !== id) }))
       await runCloud((s) => s.from("transactions").delete().eq("id", id), before)
+    },
+    [runCloud]
+  )
+
+  const restoreTransactions = useCallback(
+    async (rows: Transaction[]) => {
+      if (rows.length === 0) return
+      const before = dataRef.current
+      const ids = new Set(before.transactions.map((t) => t.id))
+      const missing = rows.filter((t) => !ids.has(t.id))
+      if (missing.length === 0) return
+      setData((d) => ({ ...d, transactions: [...missing, ...d.transactions] }))
+      await runCloud((s) => s.from("transactions").insert(missing.map(toTransactionRow)), before)
+    },
+    [runCloud]
+  )
+
+  const deleteInstallmentGroup = useCallback(
+    async (groupId: string) => {
+      const before = dataRef.current
+      setData((d) => ({
+        ...d,
+        transactions: d.transactions.filter((t) => t.installmentGroup !== groupId),
+      }))
+      await runCloud(
+        (s) => s.from("transactions").delete().eq("installment_group", groupId),
+        before
+      )
     },
     [runCloud]
   )
@@ -413,6 +494,8 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       mode: cloudEnabled ? "cloud" : "local",
       addTransaction,
       deleteTransaction,
+      deleteInstallmentGroup,
+      restoreTransactions,
       addGoal,
       depositToGoal,
       deleteGoal,
@@ -427,6 +510,8 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       cloudEnabled,
       addTransaction,
       deleteTransaction,
+      deleteInstallmentGroup,
+      restoreTransactions,
       addGoal,
       depositToGoal,
       deleteGoal,

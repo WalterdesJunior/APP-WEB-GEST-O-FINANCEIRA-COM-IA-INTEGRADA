@@ -29,7 +29,9 @@ os dados ficam sincronizados entre todos os aparelhos em que você entrar com a 
    Isso cria as tabelas, as regras de segurança e a sincronização em tempo real.
    Depois, numa nova query, rode também
    [`supabase/migrations/002_chat_limite.sql`](supabase/migrations/002_chat_limite.sql)
-   (limite diário de mensagens no Chat IA).
+   (limite diário de mensagens no Chat IA) e
+   [`supabase/migrations/003_parcelas.sql`](supabase/migrations/003_parcelas.sql)
+   (compras parceladas e entradas que se repetem todo mês).
 3. Em **Authentication → URL Configuration**:
    - **Site URL**: o endereço do app (ex.: `https://fincontrol.SUA-CONTA.workers.dev`; para testar local
      use `http://localhost:3000`)

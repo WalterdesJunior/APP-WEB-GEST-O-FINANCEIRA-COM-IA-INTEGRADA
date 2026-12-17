@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
 import { AuthProvider } from '@/lib/auth-context'
 import { FinanceProvider } from '@/lib/finance-context'
+import { MonthProvider } from '@/lib/month-context'
 import { AppShell } from '@/components/layout/app-shell'
 import { ServiceWorkerRegister } from '@/components/pwa/service-worker-register'
 import { Toaster } from '@/components/ui/sonner'
@@ -52,7 +53,9 @@ export default function RootLayout({
       <body className="font-sans antialiased">
         <AuthProvider>
           <FinanceProvider>
-            <AppShell>{children}</AppShell>
+            <MonthProvider>
+              <AppShell>{children}</AppShell>
+            </MonthProvider>
           </FinanceProvider>
         </AuthProvider>
         <Toaster theme="dark" position="top-center" richColors />

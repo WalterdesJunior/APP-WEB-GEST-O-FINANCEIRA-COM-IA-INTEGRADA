@@ -8,6 +8,8 @@ export type CategoryType =
   | "saude"
   | "educacao"
   | "salario"
+  | "comissao"
+  | "extra"
   | "investimentos"
   | "outros"
 
@@ -19,6 +21,12 @@ export interface Transaction {
   category: CategoryType
   date: string
   createdAt: string
+  /** Compras parceladas: parcelas da mesma compra compartilham o mesmo grupo */
+  installmentGroup?: string | null
+  /** Numero desta parcela (1, 2, 3...) */
+  installmentNumber?: number | null
+  /** Quantidade total de parcelas */
+  installmentTotal?: number | null
 }
 
 export interface Goal {
@@ -46,6 +54,8 @@ export const categoryLabels: Record<CategoryType, string> = {
   saude: "Saude",
   educacao: "Educacao",
   salario: "Salario",
+  comissao: "Comissao",
+  extra: "Renda extra",
   investimentos: "Investimentos",
   outros: "Outros",
 }
@@ -58,6 +68,8 @@ export const categoryColors: Record<CategoryType, string> = {
   saude: "hsl(var(--chart-5))",
   educacao: "hsl(var(--chart-1))",
   salario: "hsl(var(--chart-2))",
+  comissao: "hsl(var(--chart-4))",
+  extra: "hsl(var(--chart-5))",
   investimentos: "hsl(var(--chart-3))",
   outros: "hsl(var(--chart-4))",
 }
