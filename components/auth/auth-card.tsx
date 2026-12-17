@@ -39,7 +39,10 @@ export function translateAuthError(message: string): string {
   if (m.includes("invalid login credentials")) return "E-mail ou senha incorretos."
   if (m.includes("email not confirmed")) return "Confirme seu e-mail antes de entrar. Verifique sua caixa de entrada."
   if (m.includes("user already registered")) return "Ja existe uma conta com este e-mail."
-  if (m.includes("password should be at least")) return "A senha deve ter pelo menos 6 caracteres."
+  if (m.includes("password should be at least") || m.includes("weak password") || m.includes("password should contain"))
+    return "Senha fraca. Use no minimo 8 caracteres, com letras e numeros."
+  if (m.includes("pwned") || m.includes("leaked") || m.includes("known to be weak"))
+    return "Esta senha apareceu em vazamentos de dados. Escolha outra."
   if (m.includes("rate limit") || m.includes("too many")) return "Muitas tentativas. Aguarde alguns minutos e tente novamente."
   if (
     m.includes("unable to validate email") ||

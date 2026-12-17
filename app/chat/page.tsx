@@ -11,6 +11,15 @@ import { cn } from "@/lib/utils"
 import { useFinance } from "@/lib/finance-context"
 import { buildFinancialSummary } from "@/lib/store"
 
+/** Mensagens de erro que a API do chat devolve em portugues, prontas para mostrar. */
+const KNOWN_ERRORS = ["Limite diario", "Mensagem", "Sessao expirada", "Nao foi possivel", "O assistente"]
+
+function chatErrorMessage(error: Error): string {
+  const text = error.message?.trim() ?? ""
+  if (KNOWN_ERRORS.some((prefix) => text.startsWith(prefix))) return text
+  return "Nao foi possivel obter resposta do assistente agora. Tente novamente em alguns instantes."
+}
+
 const suggestedQuestions = [
   "Como posso comecar a economizar dinheiro?",
   "Qual a diferenca entre poupanca e investimentos?",
@@ -166,8 +175,7 @@ export default function ChatPage() {
           )}
           {error && (
             <p className="mx-auto mt-4 max-w-3xl rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
-              Nao foi possivel obter resposta do assistente agora. Tente novamente em
-              alguns instantes.
+              {chatErrorMessage(error)}
             </p>
           )}
           <div ref={bottomRef} />
@@ -182,6 +190,7 @@ export default function ChatPage() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Digite sua pergunta..."
+              maxLength={2000}
               disabled={isLoading}
               className="flex-1"
             />

@@ -27,6 +27,9 @@ os dados ficam sincronizados entre todos os aparelhos em que você entrar com a 
 2. No projeto, abra **SQL Editor → New query**, cole todo o conteúdo do arquivo
    [`supabase/migrations/001_init.sql`](supabase/migrations/001_init.sql) e clique em **Run**.
    Isso cria as tabelas, as regras de segurança e a sincronização em tempo real.
+   Depois, numa nova query, rode também
+   [`supabase/migrations/002_chat_limite.sql`](supabase/migrations/002_chat_limite.sql)
+   (limite diário de mensagens no Chat IA).
 3. Em **Authentication → URL Configuration**:
    - **Site URL**: o endereço do app (ex.: `https://fincontrol.SUA-CONTA.workers.dev`; para testar local
      use `http://localhost:3000`)
@@ -84,6 +87,20 @@ Para testar a versão do Cloudflare localmente: `npm run preview`.
 - **PC (Chrome/Edge)**: ícone de instalar na barra de endereço
 
 A página **Configurações** do app também mostra essas instruções.
+
+## Segurança
+
+- Senhas guardadas pelo Supabase (criptografadas); o app nunca tem acesso a elas
+- Row Level Security: cada usuário só lê e altera os próprios dados
+- Senha com no mínimo 8 caracteres, letras e números
+- Chat IA só para usuários logados, com limite de 30 mensagens por dia e de 2000
+  caracteres por mensagem
+- Cabeçalhos de segurança (CSP, anti-clickjacking, HSTS) em todas as páginas
+
+Configurações recomendadas no painel do Supabase (**Authentication → Sign In / Providers**):
+deixe **Confirm email** ligado, defina **Minimum password length** = 8 e
+**Password requirements** = letras e números. Se o app for só para uso pessoal ou da
+família, depois que todos criarem conta desligue **Allow new users to sign up**.
 
 ## Estrutura
 

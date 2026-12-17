@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
+import { PASSWORD_HINT, PASSWORD_MIN_LENGTH, validatePassword } from "@/lib/password"
 
 function SignUpForm() {
   const [name, setName] = useState("")
@@ -42,7 +43,8 @@ function SignUpForm() {
     setError(null)
     const fix = suggestEmailFix(email)
     if (fix) return setError(`Voce quis dizer ${fix}? Corrija o e-mail e tente novamente.`)
-    if (password.length < 6) return setError("A senha deve ter pelo menos 6 caracteres.")
+    const passwordError = validatePassword(password)
+    if (passwordError) return setError(passwordError)
     if (password !== confirm) return setError("As senhas nao conferem.")
 
     setLoading(true)
@@ -101,11 +103,15 @@ function SignUpForm() {
           id="password"
           type="password"
           autoComplete="new-password"
-          placeholder="Minimo de 6 caracteres"
+          minLength={PASSWORD_MIN_LENGTH}
+          aria-describedby="password-hint"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
         />
+        <p id="password-hint" className="text-xs text-muted-foreground">
+          {PASSWORD_HINT}
+        </p>
       </div>
       <div className="space-y-2">
         <Label htmlFor="confirm">Confirmar senha</Label>
