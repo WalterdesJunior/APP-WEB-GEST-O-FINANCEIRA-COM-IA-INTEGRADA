@@ -74,7 +74,7 @@ export default function DashboardPage() {
             balance={summary.balance}
             income={summary.income}
             expenses={summary.expenses}
-            footnote={`Acumulado ate ${name}: ${formatCurrency(summary.accumulated)}${
+            footnote={`Na carteira no fim de ${name}: ${formatCurrency(summary.accumulated)}${
               summary.toPay > 0 ? ` · Falta pagar: ${formatCurrency(summary.toPay)}` : ""
             }`}
           />

@@ -12,7 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import type { Transaction } from "@/lib/types"
 import { useFinance } from "@/lib/finance-context"
 import { useMonth } from "@/lib/month-context"
-import { monthLabel, monthOf } from "@/lib/month"
+import { monthLabel, monthOf, shiftMonth } from "@/lib/month"
 import { formatCurrency } from "@/lib/store"
 import { cn } from "@/lib/utils"
 
@@ -49,6 +49,17 @@ export default function MesPage() {
   const totalExpenses = sum(allExpenses)
   const balance = totalIncome - totalExpenses
   const spentPct = totalIncome > 0 ? (totalExpenses / totalIncome) * 100 : null
+  // Carteira: o que sobrou dos meses anteriores passa para este mes
+  const carried = useMemo(
+    () =>
+      transactions
+        .filter((t) => monthOf(t.date) < month)
+        .reduce((s, t) => s + (t.type === "income" ? t.amount : -t.amount), 0),
+    [transactions, month]
+  )
+  const wallet = carried + balance
+  const prevName = monthLabel(shiftMonth(month, -1)).split(" ")[0]
+  const monthName = monthLabel(month).split(" ")[0]
   const toPay = allExpenses.filter((t) => !isPaid(t))
   const toReceive = allIncome.filter((t) => !isPaid(t))
 
@@ -139,6 +150,30 @@ export default function MesPage() {
               </div>
             </div>
           )}
+
+          <div className="space-y-1.5 border-t border-border pt-3 text-sm" data-testid="wallet">
+            <div className="flex justify-between gap-2">
+              <span className="text-muted-foreground">Veio de {prevName}</span>
+              <span className={cn("font-medium", carried < 0 ? "text-destructive" : "text-foreground")}>
+                {formatCurrency(carried)}
+              </span>
+            </div>
+            <div className="flex justify-between gap-2">
+              <span className="text-muted-foreground">+ Saldo de {monthName}</span>
+              <span className={cn("font-medium", balance < 0 ? "text-destructive" : "text-foreground")}>
+                {formatCurrency(balance)}
+              </span>
+            </div>
+            <div className="flex justify-between gap-2 text-base">
+              <span className="font-semibold text-foreground">Na carteira no fim do mes</span>
+              <span
+                className={cn("font-bold", wallet < 0 ? "text-destructive" : "text-primary")}
+                data-testid="wallet-total"
+              >
+                {formatCurrency(wallet)}
+              </span>
+            </div>
+          </div>
 
           {(toPay.length > 0 || toReceive.length > 0) && (
             <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-border pt-3 text-xs sm:text-sm">
