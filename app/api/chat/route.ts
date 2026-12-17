@@ -8,6 +8,7 @@ import {
 } from "ai"
 import { createWorkersAI } from "workers-ai-provider"
 import { getSupabaseServerClient } from "@/lib/supabase/server"
+import { withDedupedStreams } from "@/lib/ai/dedupe-binding"
 
 /** Modelo de IA do Cloudflare usado quando nao ha chave do Vercel AI Gateway. */
 const WORKERS_AI_MODEL = "@cf/mistralai/mistral-small-3.1-24b-instruct"
@@ -24,7 +25,7 @@ function getChatModel(): LanguageModel | null {
   try {
     const { env } = getCloudflareContext()
     const binding = (env as unknown as { AI?: WorkersAIBinding }).AI
-    if (binding) return createWorkersAI({ binding })(WORKERS_AI_MODEL)
+    if (binding) return createWorkersAI({ binding: withDedupedStreams(binding) })(WORKERS_AI_MODEL)
   } catch {
     // fora do Cloudflare (ex.: npm run dev sem login no wrangler)
   }
