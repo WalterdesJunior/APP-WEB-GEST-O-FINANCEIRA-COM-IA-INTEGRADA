@@ -240,7 +240,8 @@ function reportError(error: unknown) {
   if (missing) {
     const script = /installment/.test(missing[0]) ? "003_parcelas.sql" : "004_pago.sql"
     toast.error("Falta atualizar o banco de dados", {
-      description: `Rode o script ${script} no Supabase (SQL Editor) e tente de novo.`,
+      description: `Rode o script ${script} no Supabase (SQL Editor) e tente de novo. Detalhe: ${message}`,
+      duration: 15000,
     })
     return
   }
