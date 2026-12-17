@@ -216,13 +216,19 @@ async function replaceCloudData(supabase: SupabaseClient, userId: string, data: 
   if (data.transactions.length > 0) {
     const { error } = await supabase
       .from("transactions")
-      .insert(data.transactions.map((t) => ({ ...toTransactionRow(t), user_id: userId })))
+      .insert(
+        data.transactions.map((t) => ({ ...toTransactionRow(t), user_id: userId })),
+        { defaultToNull: false }
+      )
     if (error) throw error
   }
   if (data.goals.length > 0) {
     const { error } = await supabase
       .from("goals")
-      .insert(data.goals.map((g) => ({ ...toGoalRow(g), user_id: userId })))
+      .insert(
+        data.goals.map((g) => ({ ...toGoalRow(g), user_id: userId })),
+        { defaultToNull: false }
+      )
     if (error) throw error
   }
 }
@@ -234,7 +240,7 @@ function reportError(error: unknown) {
       ? error.message
       : "Tente novamente."
   // Coluna que ainda nao existe no banco: falta rodar um script do Supabase
-  const missing = /'(paid|recurrence|installment_\w+)' column|column .*(paid|recurrence|installment_\w+)/i.exec(
+  const missing = /'(paid|recurrence|installment_\w+)' column|column "?(paid|recurrence|installment_\w+)"? (of relation "?\w+"? )?does not exist/i.exec(
     message
   )
   if (missing) {
@@ -410,7 +416,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       }
 
       setData((d) => ({ ...d, transactions: [...rows, ...d.transactions] }))
-      await runCloud((s) => s.from("transactions").insert(rows.map(toTransactionRow)), before)
+      await runCloud((s) => s.from("transactions").insert(rows.map(toTransactionRow), { defaultToNull: false }), before)
     },
     [runCloud]
   )
@@ -444,7 +450,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       const missing = rows.filter((t) => !ids.has(t.id))
       if (missing.length === 0) return
       setData((d) => ({ ...d, transactions: [...missing, ...d.transactions] }))
-      await runCloud((s) => s.from("transactions").insert(missing.map(toTransactionRow)), before)
+      await runCloud((s) => s.from("transactions").insert(missing.map(toTransactionRow), { defaultToNull: false }), before)
     },
     [runCloud]
   )
