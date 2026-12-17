@@ -3,10 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useChat } from "@ai-sdk/react"
 import { DefaultChatTransport } from "ai"
-import { Send, Bot, User, Sparkles } from "lucide-react"
+import { Send, Bot, User, Sparkles, MessageCircleQuestion } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Card, CardContent } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 import { useFinance } from "@/lib/finance-context"
 import { buildFinancialSummary } from "@/lib/store"
@@ -17,15 +16,28 @@ const KNOWN_ERRORS = ["Limite diario", "Mensagem", "Sessao expirada", "Nao foi p
 function chatErrorMessage(error: Error): string {
   const text = error.message?.trim() ?? ""
   if (KNOWN_ERRORS.some((prefix) => text.startsWith(prefix))) return text
-  return "Nao foi possivel obter resposta do assistente agora. Tente novamente em alguns instantes."
+  return "Não foi possível obter resposta do assistente agora. Tente novamente em alguns instantes."
 }
 
 const suggestedQuestions = [
-  "Como posso comecar a economizar dinheiro?",
-  "Qual a diferenca entre poupanca e investimentos?",
-  "Como criar um orcamento mensal?",
-  "Analise meus gastos deste mes",
+  "Como posso começar a economizar dinheiro?",
+  "Qual a diferença entre poupança e investimentos?",
+  "Como criar um orçamento mensal?",
+  "Analise meus gastos deste mês",
 ]
+
+function BotAvatar({ size = "sm" }: { size?: "sm" | "lg" }) {
+  return (
+    <span
+      className={cn(
+        "flex shrink-0 items-center justify-center bg-gradient-to-br from-[#2cc4b5] to-[#178f86] shadow-[0_6px_20px_-8px_rgba(44,196,181,0.7)]",
+        size === "lg" ? "h-12 w-12 rounded-xl" : "h-9 w-9 rounded-lg"
+      )}
+    >
+      <Bot className={cn("text-[#03211e]", size === "lg" ? "h-6 w-6" : "h-5 w-5")} />
+    </span>
+  )
+}
 
 export default function ChatPage() {
   const [input, setInput] = useState("")
@@ -66,140 +78,123 @@ export default function ChatPage() {
   }
 
   return (
-      <div className="flex h-[calc(100dvh-var(--app-chrome))] flex-col">
-        <header className="hidden border-b border-border p-4 md:block">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary">
-              <Bot className="h-5 w-5 text-primary-foreground" />
-            </div>
-            <div>
-              <h1 className="text-lg font-semibold text-foreground">
-                FinBot - Assistente Financeiro
-              </h1>
-              <p className="text-sm text-muted-foreground">
-                Tire suas duvidas sobre financas pessoais
-              </p>
+    <div className="flex h-[calc(100dvh-var(--app-chrome))] flex-col">
+      <header className="hidden border-b border-white/[0.07] px-8 py-5 md:block">
+        <div className="mx-auto flex max-w-4xl items-center gap-4">
+          <BotAvatar size="lg" />
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-white">Chat IA</h1>
+            <p className="text-[15px] text-[#b4bfc1]">
+              FinBot, seu assistente financeiro. Ele conhece seus lançamentos e metas.
+            </p>
+          </div>
+        </div>
+      </header>
+
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-8">
+        {messages.length === 0 ? (
+          <div className="mx-auto flex h-full max-w-2xl flex-col items-center justify-center py-6 sm:py-12">
+            <span className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#12302f]">
+              <Sparkles className="h-8 w-8 text-[#2cc4b5]" />
+            </span>
+            <h2 className="mb-2 text-2xl font-bold tracking-tight text-white">Olá! Sou o FinBot</h2>
+            <p className="mb-8 max-w-md text-center text-[15px] text-[#b4bfc1]">
+              Pergunte sobre seus gastos, como economizar ou como chegar nas suas metas.
+            </p>
+            <div className="grid w-full gap-3 sm:grid-cols-2">
+              {suggestedQuestions.map((question) => (
+                <button
+                  key={question}
+                  type="button"
+                  className="group flex items-center gap-3 rounded-xl border border-white/[0.07] bg-gradient-to-b from-[#0d1517] to-[#0a1012] px-4 py-3.5 text-left text-sm font-medium text-[#dbe3e4] transition-colors hover:border-[#2cc4b5]/40 hover:text-white"
+                  onClick={() => handleSuggestion(question)}
+                >
+                  <MessageCircleQuestion className="h-5 w-5 shrink-0 text-[#2cc4b5]" />
+                  {question}
+                </button>
+              ))}
             </div>
           </div>
-        </header>
-
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
-          {messages.length === 0 ? (
-            <div className="flex h-full flex-col items-center justify-center py-6 sm:py-12">
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 mb-4">
-                <Sparkles className="h-8 w-8 text-primary" />
-              </div>
-              <h2 className="text-xl font-semibold text-foreground mb-2">
-                Ola! Sou o FinBot
-              </h2>
-              <p className="text-muted-foreground text-center max-w-md mb-8">
-                Estou aqui para ajudar voce com suas duvidas sobre financas
-                pessoais, economia e planejamento financeiro.
-              </p>
-              <div className="grid w-full max-w-lg gap-2 sm:grid-cols-2">
-                {suggestedQuestions.map((question) => (
-                  <Button
-                    key={question}
-                    variant="outline"
-                    className="h-auto p-3 text-left text-sm whitespace-normal"
-                    onClick={() => handleSuggestion(question)}
-                  >
-                    {question}
-                  </Button>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-4 max-w-3xl mx-auto">
-              {messages.map((message) => (
+        ) : (
+          <div className="mx-auto max-w-4xl space-y-5">
+            {messages.map((message) => (
+              <div
+                key={message.id}
+                className={cn("flex gap-3", message.role === "user" ? "justify-end" : "justify-start")}
+              >
+                {message.role === "assistant" && <BotAvatar />}
                 <div
-                  key={message.id}
                   className={cn(
-                    "flex gap-3",
-                    message.role === "user" ? "justify-end" : "justify-start"
+                    "max-w-[85%] rounded-2xl px-4 py-3 sm:max-w-[75%]",
+                    message.role === "user"
+                      ? "rounded-tr-md bg-gradient-to-b from-[#2bbfb1] to-[#1f9f94] text-[#03211e]"
+                      : "rounded-tl-md border border-white/[0.07] bg-[#0f171a] text-[#e6eded]"
                   )}
                 >
-                  {message.role === "assistant" && (
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary">
-                      <Bot className="h-4 w-4 text-primary-foreground" />
-                    </div>
-                  )}
-                  <Card
-                    className={cn(
-                      "max-w-[85%] gap-0 py-0 sm:max-w-[80%]",
-                      message.role === "user"
-                        ? "bg-primary text-primary-foreground border-0"
-                        : "bg-card border-border"
-                    )}
-                  >
-                    <CardContent className="p-3">
-                      {message.parts.map((part, index) => {
-                        if (part.type === "text") {
-                          return (
-                            <p
-                              key={index}
-                              className="text-sm whitespace-pre-wrap"
-                            >
-                              {part.text}
-                            </p>
-                          )
-                        }
-                        return null
-                      })}
-                    </CardContent>
-                  </Card>
-                  {message.role === "user" && (
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-secondary">
-                      <User className="h-4 w-4 text-secondary-foreground" />
-                    </div>
+                  {message.parts.map((part, index) =>
+                    part.type === "text" ? (
+                      <p
+                        key={index}
+                        className={cn(
+                          "whitespace-pre-wrap text-[15px] leading-relaxed",
+                          message.role === "user" && "font-medium"
+                        )}
+                      >
+                        {part.text}
+                      </p>
+                    ) : null
                   )}
                 </div>
-              ))}
-              {isLoading && messages[messages.length - 1]?.role === "user" && (
-                <div className="flex gap-3">
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary">
-                    <Bot className="h-4 w-4 text-primary-foreground" />
+                {message.role === "user" && (
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#141e20]">
+                    <User className="h-5 w-5 text-[#c9d3d4]" />
+                  </span>
+                )}
+              </div>
+            ))}
+            {isLoading && messages[messages.length - 1]?.role === "user" && (
+              <div className="flex gap-3">
+                <BotAvatar />
+                <div className="rounded-2xl rounded-tl-md border border-white/[0.07] bg-[#0f171a] px-4 py-4">
+                  <div className="flex gap-1.5">
+                    <span className="h-2 w-2 animate-bounce rounded-full bg-[#2cc4b5] [animation-delay:-0.3s]" />
+                    <span className="h-2 w-2 animate-bounce rounded-full bg-[#2cc4b5] [animation-delay:-0.15s]" />
+                    <span className="h-2 w-2 animate-bounce rounded-full bg-[#2cc4b5]" />
                   </div>
-                  <Card className="bg-card border-border py-0">
-                    <CardContent className="p-3">
-                      <div className="flex gap-1">
-                        <span className="h-2 w-2 rounded-full bg-muted-foreground animate-bounce [animation-delay:-0.3s]" />
-                        <span className="h-2 w-2 rounded-full bg-muted-foreground animate-bounce [animation-delay:-0.15s]" />
-                        <span className="h-2 w-2 rounded-full bg-muted-foreground animate-bounce" />
-                      </div>
-                    </CardContent>
-                  </Card>
                 </div>
-              )}
-            </div>
-          )}
-          {error && (
-            <p className="mx-auto mt-4 max-w-3xl rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
-              {chatErrorMessage(error)}
-            </p>
-          )}
-          <div ref={bottomRef} />
-        </div>
-
-        <div className="border-t border-border bg-background p-3 sm:p-4">
-          <form
-            onSubmit={handleSubmit}
-            className="flex gap-2 max-w-3xl mx-auto"
-          >
-            <Input
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Digite sua pergunta..."
-              maxLength={2000}
-              disabled={isLoading}
-              className="flex-1"
-            />
-            <Button type="submit" disabled={isLoading || !input.trim()}>
-              <Send className="h-4 w-4" />
-              <span className="sr-only">Enviar mensagem</span>
-            </Button>
-          </form>
-        </div>
+              </div>
+            )}
+          </div>
+        )}
+        {error && (
+          <p className="mx-auto mt-4 max-w-4xl rounded-xl border border-[#ef4b5a]/30 bg-[#3a1419]/60 p-3 text-sm text-[#ff8a95]">
+            {chatErrorMessage(error)}
+          </p>
+        )}
+        <div ref={bottomRef} />
       </div>
+
+      <div className="border-t border-white/[0.07] bg-[#080d0f] px-3 py-3 sm:px-8 sm:py-4">
+        <form onSubmit={handleSubmit} className="mx-auto flex max-w-4xl gap-2.5">
+          <Input
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder="Digite sua pergunta..."
+            aria-label="Sua pergunta"
+            maxLength={2000}
+            disabled={isLoading}
+            className="h-12 flex-1 rounded-xl border-white/[0.1] bg-[#0b1214] px-4 text-[15px] dark:bg-[#0b1214]"
+          />
+          <Button
+            type="submit"
+            disabled={isLoading || !input.trim()}
+            className="h-12 w-12 rounded-xl bg-gradient-to-b from-[#2bbfb1] to-[#1f9f94] p-0 text-[#03211e] hover:from-[#33cbbc] hover:to-[#22aa9e]"
+          >
+            <Send className="h-5 w-5" />
+            <span className="sr-only">Enviar mensagem</span>
+          </Button>
+        </form>
+      </div>
+    </div>
   )
 }

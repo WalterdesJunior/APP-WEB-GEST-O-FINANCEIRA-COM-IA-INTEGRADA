@@ -78,7 +78,7 @@ function LoginForm() {
           {error}
         </p>
       )}
-      <Button type="submit" className="w-full" disabled={loading}>
+      <Button type="submit" className="h-11 w-full rounded-xl text-[15px]" disabled={loading}>
         {loading && <Loader2 className="h-4 w-4 animate-spin" />}
         Entrar
       </Button>
@@ -90,10 +90,10 @@ export default function LoginPage() {
   return (
     <AuthCard
       title="Entrar"
-      description="Acesse sua conta para ver suas financas em qualquer aparelho."
+      description="Acesse sua conta para ver suas finanças em qualquer aparelho."
       footer={
         <>
-          Ainda nao tem conta?{" "}
+          Ainda não tem conta?{" "}
           <Link href="/cadastro" className="font-medium text-primary hover:underline">
             Cadastre-se
           </Link>

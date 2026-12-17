@@ -1,68 +1,34 @@
 "use client"
 
-import { AlertTriangle, Lightbulb, Trophy } from "lucide-react"
-import { Card, CardContent } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
+import { DashCard } from "@/components/dashboard/dash-card"
+import { insightIcon } from "@/components/dashboard/insights-preview"
 import type { Insight } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
-interface InsightCardProps {
-  insight: Insight
+const LABELS: Record<Insight["type"], { text: string; className: string }> = {
+  warning: { text: "Alerta", className: "bg-[#2b2210] text-[#f5b04a]" },
+  tip: { text: "Dica", className: "bg-[#12302f] text-[#2cc4b5]" },
+  achievement: { text: "Conquista", className: "bg-[#2b2210] text-[#f5b04a]" },
 }
 
-const insightConfig = {
-  warning: {
-    icon: AlertTriangle,
-    label: "Alerta",
-    bgColor: "bg-warning/10",
-    iconColor: "text-warning",
-    badgeVariant: "outline" as const,
-  },
-  tip: {
-    icon: Lightbulb,
-    label: "Dica",
-    bgColor: "bg-primary/10",
-    iconColor: "text-primary",
-    badgeVariant: "default" as const,
-  },
-  achievement: {
-    icon: Trophy,
-    label: "Conquista",
-    bgColor: "bg-chart-3/20",
-    iconColor: "text-chart-3",
-    badgeVariant: "secondary" as const,
-  },
-}
-
-export function InsightCard({ insight }: InsightCardProps) {
-  const config = insightConfig[insight.type]
-  const Icon = config.icon
+export function InsightCard({ insight }: { insight: Insight }) {
+  const { icon: Icon, tone } = insightIcon(insight)
+  const label = LABELS[insight.type]
 
   return (
-    <Card className="border-border bg-card overflow-hidden transition-all hover:shadow-lg">
-      <CardContent className="p-4 sm:p-6">
-        <div className="flex items-start gap-4">
-          <div
-            className={cn(
-              "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12",
-              config.bgColor
-            )}
-          >
-            <Icon className={cn("h-6 w-6", config.iconColor)} />
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 mb-2">
-              <Badge variant={config.badgeVariant}>{config.label}</Badge>
-            </div>
-            <h3 className="font-semibold text-foreground mb-1">
-              {insight.title}
-            </h3>
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              {insight.description}
-            </p>
-          </div>
+    <DashCard className="h-full">
+      <div className="flex items-start gap-4 p-5">
+        <span className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-xl", tone)}>
+          <Icon className="h-6 w-6" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <span className={cn("inline-block rounded-md px-2 py-0.5 text-xs font-semibold", label.className)}>
+            {label.text}
+          </span>
+          <h3 className="mt-2 text-[16px] font-semibold leading-snug text-white">{insight.title}</h3>
+          <p className="mt-1 text-sm leading-relaxed text-[#b4bfc1]">{insight.description}</p>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </DashCard>
   )
 }

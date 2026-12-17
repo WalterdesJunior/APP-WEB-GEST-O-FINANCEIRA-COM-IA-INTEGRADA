@@ -30,7 +30,7 @@ const ICONS: [RegExp, LucideIcon][] = [
   [/seguro|protec/i, Shield],
 ]
 
-const iconFor = (name: string) => ICONS.find(([re]) => re.test(name))?.[1] ?? Target
+export const goalIcon = (name: string) => ICONS.find(([re]) => re.test(name))?.[1] ?? Target
 
 export function GoalsPreview({ goals }: GoalsPreviewProps) {
   const top = goals.slice(0, 3)
@@ -53,7 +53,7 @@ export function GoalsPreview({ goals }: GoalsPreviewProps) {
         <ul className="flex flex-col gap-4">
           {top.map((goal) => {
             const pct = Math.min(goal.targetAmount > 0 ? (goal.currentAmount / goal.targetAmount) * 100 : 0, 100)
-            const Icon = iconFor(goal.name)
+            const Icon = goalIcon(goal.name)
             return (
               <li key={goal.id} className="flex items-center gap-4">
                 <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#12302f]">

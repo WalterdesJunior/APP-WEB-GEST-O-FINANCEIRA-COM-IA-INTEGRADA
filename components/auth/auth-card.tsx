@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { Wallet } from "lucide-react"
+import { Logo, Waves } from "@/components/layout/waves"
 
 interface AuthCardProps {
   title: string
@@ -10,20 +10,19 @@ interface AuthCardProps {
 
 export function AuthCard({ title, description, children, footer }: AuthCardProps) {
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center bg-background px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))]">
-      <div className="w-full max-w-sm">
+    <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-background px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))]">
+      <Waves id="auth" className="inset-x-0 bottom-0 h-[70%] w-full opacity-70" />
+      <div className="relative w-full max-w-sm">
         <Link href="/" className="mb-8 flex items-center justify-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary">
-            <Wallet className="h-5 w-5 text-primary-foreground" />
-          </div>
+          <Logo className="h-12 w-12" />
           <div>
-            <p className="text-lg font-semibold text-foreground">FinControl</p>
-            <p className="text-xs text-muted-foreground">Controle Financeiro Inteligente</p>
+            <p className="text-xl font-bold tracking-tight text-white">FinControl</p>
+            <p className="text-[13px] text-[#a9b4b6]">Controle Financeiro</p>
           </div>
         </Link>
 
-        <div className="rounded-2xl border border-border bg-card p-6 shadow-lg">
-          <h1 className="text-xl font-semibold text-foreground">{title}</h1>
+        <div className="rounded-2xl border border-white/[0.07] bg-gradient-to-b from-[#0d1517] to-[#0a1012] p-6 shadow-[0_16px_40px_-20px_rgba(0,0,0,0.8)] sm:p-7">
+          <h1 className="text-2xl font-bold tracking-tight text-white">{title}</h1>
           {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
           <div className="mt-6">{children}</div>
         </div>
@@ -40,9 +39,9 @@ export function translateAuthError(message: string): string {
   if (m.includes("email not confirmed")) return "Confirme seu e-mail antes de entrar. Verifique sua caixa de entrada."
   if (m.includes("signups not allowed") || m.includes("signup is disabled") || m.includes("signups are disabled"))
     return "Novos cadastros estao fechados. Peca acesso ao administrador do app."
-  if (m.includes("user already registered")) return "Ja existe uma conta com este e-mail."
+  if (m.includes("user already registered")) return "Já existe uma conta com este e-mail."
   if (m.includes("password should be at least") || m.includes("weak password") || m.includes("password should contain"))
-    return "Senha fraca. Use no minimo 8 caracteres, com letras e numeros."
+    return "Senha fraca. Use no mínimo 8 caracteres, com letras e números."
   if (m.includes("pwned") || m.includes("leaked") || m.includes("known to be weak"))
     return "Esta senha apareceu em vazamentos de dados. Escolha outra."
   if (m.includes("rate limit") || m.includes("too many")) return "Muitas tentativas. Aguarde alguns minutos e tente novamente."

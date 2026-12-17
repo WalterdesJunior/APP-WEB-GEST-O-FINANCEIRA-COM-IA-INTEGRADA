@@ -22,7 +22,7 @@ function RecoverForm() {
   if (sent) {
     return (
       <p className="text-sm text-muted-foreground">
-        Se existir uma conta com <strong className="text-foreground">{email}</strong>, voce
+        Se existir uma conta com <strong className="text-foreground">{email}</strong>, você
         recebera um e-mail com o link para criar uma nova senha.
       </p>
     )
@@ -59,7 +59,7 @@ function RecoverForm() {
           {error}
         </p>
       )}
-      <Button type="submit" className="w-full" disabled={loading}>
+      <Button type="submit" className="h-11 w-full rounded-xl text-[15px]" disabled={loading}>
         {loading && <Loader2 className="h-4 w-4 animate-spin" />}
         Enviar link
       </Button>

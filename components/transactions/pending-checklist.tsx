@@ -1,7 +1,7 @@
 "use client"
 
 import { Check, ListChecks } from "lucide-react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { DashCard } from "@/components/dashboard/dash-card"
 import type { Transaction } from "@/lib/types"
 import { formatCurrency, parseLocalDate, todayISO } from "@/lib/store"
 import { cn } from "@/lib/utils"
@@ -21,48 +21,56 @@ export function PendingChecklist({ items, onCheck }: PendingChecklistProps) {
   const today = todayISO()
 
   return (
-    <Card className="mb-6 gap-3 border-amber-500/30 bg-card py-4" data-testid="checklist">
-      <CardHeader className="px-4 sm:px-6">
-        <CardTitle className="flex items-center gap-2 text-base font-semibold">
-          <ListChecks className="h-5 w-5 text-amber-400" />
-          Para marcar ({items.length})
-        </CardTitle>
-        <p className="text-xs text-muted-foreground">
-          Marque quando o dinheiro entrar ou quando pagar. So o que esta marcado conta na carteira.
+    <DashCard className="mb-5 border-[#f5b04a]/25" data-testid="checklist">
+      <div className="p-5">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <h2 className="flex items-center gap-3 text-[17px] font-semibold text-white">
+            <ListChecks className="h-6 w-6 text-[#f5b04a]" />
+            Para marcar ({items.length})
+          </h2>
+        </div>
+        <p className="mt-1 text-[13px] text-[#b4bfc1]">
+          Marque quando o dinheiro entrar ou quando pagar. Só o que está marcado conta na carteira.
         </p>
-      </CardHeader>
-      <CardContent className="space-y-1 px-2 sm:px-4">
-        {items.map((t) => {
-          const income = t.type === "income"
-          const late = t.date < today
-          const day = parseLocalDate(t.date).getDate()
-          return (
-            <button
-              key={t.id}
-              type="button"
-              role="checkbox"
-              aria-checked={false}
-              aria-label={`Marcar ${t.description} como ${income ? "recebido" : "pago"}`}
-              onClick={() => onCheck(t)}
-              className="flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-left transition-colors hover:bg-secondary/60 active:bg-secondary"
-            >
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border-2 border-muted-foreground/60 text-transparent">
-                <Check className="h-4 w-4" strokeWidth={3} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium text-foreground">{t.description}</span>
-                <span className={cn("text-xs", late ? "text-destructive" : "text-muted-foreground")}>
-                  Dia {day} · {late ? "atrasada" : income ? "a receber" : "a pagar"}
-                </span>
-              </span>
-              <span className={cn("shrink-0 text-sm font-semibold", income ? "text-primary" : "text-destructive")}>
-                {income ? "+" : "-"}
-                {formatCurrency(t.amount)}
-              </span>
-            </button>
-          )
-        })}
-      </CardContent>
-    </Card>
+        <ul className="mt-3 divide-y divide-white/[0.07]">
+          {items.map((t) => {
+            const income = t.type === "income"
+            const late = t.date < today
+            const day = parseLocalDate(t.date).getDate()
+            return (
+              <li key={t.id}>
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={false}
+                  aria-label={`Marcar ${t.description} como ${income ? "recebido" : "pago"}`}
+                  onClick={() => onCheck(t)}
+                  className="group flex w-full items-center gap-3 rounded-lg px-1 py-3 text-left transition-colors hover:bg-white/[0.03] sm:gap-4"
+                >
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-[#5d6a6c] text-transparent transition-colors group-hover:border-[#2cc4b5] group-hover:text-[#2cc4b5]/60">
+                    <Check className="h-4 w-4" strokeWidth={3} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[15px] font-semibold text-white">{t.description}</span>
+                    <span className={cn("text-[13px]", late ? "text-[#ff6b78]" : "text-[#b4bfc1]")}>
+                      Dia {day} · {late ? "atrasada" : income ? "a receber" : "a pagar"}
+                    </span>
+                  </span>
+                  <span
+                    className={cn(
+                      "shrink-0 whitespace-nowrap text-[15px] font-semibold",
+                      income ? "text-[#2cc4b5]" : "text-[#ff5b6a]"
+                    )}
+                  >
+                    {income ? "+" : "-"}
+                    {formatCurrency(t.amount)}
+                  </span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+    </DashCard>
   )
 }

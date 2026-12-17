@@ -45,16 +45,16 @@ function AccountCard() {
 
   if (!enabled) {
     return (
-      <Card className="border-border bg-card">
+      <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
+          <CardTitle className="flex items-center gap-3 text-[17px] font-semibold text-white [&>svg]:h-10 [&>svg]:w-10 [&>svg]:shrink-0 [&>svg]:rounded-xl [&>svg]:bg-[#12302f] [&>svg]:p-2.5">
             <HardDrive className="h-4 w-4 text-warning" />
             Modo local (sem conta)
           </CardTitle>
           <CardDescription>
-            O banco de dados ainda nao foi configurado. Seus dados estao salvos apenas neste
-            navegador e nao aparecem em outros aparelhos. Para ativar cadastro de usuarios e
-            sincronizacao entre PC e celular, configure o Supabase conforme o README do projeto.
+            O banco de dados ainda não foi configurado. Seus dados estão salvos apenas neste
+            navegador e não aparecem em outros aparelhos. Para ativar cadastro de usuários e
+            sincronização entre PC e celular, configure o Supabase conforme o README do projeto.
           </CardDescription>
         </CardHeader>
       </Card>
@@ -71,19 +71,19 @@ function AccountCard() {
       await supabase.from("profiles").update({ full_name: name.trim() }).eq("id", user.id)
     }
     setSaving(false)
-    if (error) toast.error("Nao foi possivel salvar", { description: error.message })
+    if (error) toast.error("Não foi possível salvar", { description: error.message })
     else toast.success("Nome atualizado")
   }
 
   return (
-    <Card className="border-border bg-card">
+    <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
+        <CardTitle className="flex items-center gap-3 text-[17px] font-semibold text-white [&>svg]:h-10 [&>svg]:w-10 [&>svg]:shrink-0 [&>svg]:rounded-xl [&>svg]:bg-[#12302f] [&>svg]:p-2.5">
           <Cloud className="h-4 w-4 text-primary" />
           Minha conta
         </CardTitle>
         <CardDescription>
-          Seus dados ficam salvos na nuvem e sincronizados em todos os aparelhos em que voce
+          Seus dados ficam salvos na nuvem e sincronizados em todos os aparelhos em que você
           entrar com esta conta.
         </CardDescription>
       </CardHeader>
@@ -127,7 +127,7 @@ function PasswordCard() {
     setError(null)
     const passwordError = validatePassword(password)
     if (passwordError) return setError(passwordError)
-    if (password !== confirm) return setError("As senhas nao conferem.")
+    if (password !== confirm) return setError("As senhas não conferem.")
     const supabase = getSupabaseBrowserClient()
     if (!supabase) return
     setSaving(true)
@@ -140,9 +140,9 @@ function PasswordCard() {
   }
 
   return (
-    <Card className="border-border bg-card">
+    <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
+        <CardTitle className="flex items-center gap-3 text-[17px] font-semibold text-white [&>svg]:h-10 [&>svg]:w-10 [&>svg]:shrink-0 [&>svg]:rounded-xl [&>svg]:bg-[#12302f] [&>svg]:p-2.5">
           <KeyRound className="h-4 w-4 text-primary" />
           Alterar senha
         </CardTitle>
@@ -194,9 +194,9 @@ function InstallCard() {
   const { canInstall, installed, isIOS, install } = useInstallPrompt()
 
   return (
-    <Card className="border-border bg-card">
+    <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
+        <CardTitle className="flex items-center gap-3 text-[17px] font-semibold text-white [&>svg]:h-10 [&>svg]:w-10 [&>svg]:shrink-0 [&>svg]:rounded-xl [&>svg]:bg-[#12302f] [&>svg]:p-2.5">
           <Smartphone className="h-4 w-4 text-primary" />
           Instalar no celular ou PC
         </CardTitle>
@@ -206,7 +206,7 @@ function InstallCard() {
       </CardHeader>
       <CardContent className="space-y-3 text-sm text-muted-foreground">
         {installed ? (
-          <p className="text-primary">O app ja esta instalado neste aparelho.</p>
+          <p className="text-primary">O app já está instalado neste aparelho.</p>
         ) : canInstall ? (
           <Button onClick={() => void install()} className="w-full gap-2 sm:w-auto">
             <Download className="h-4 w-4" />
@@ -225,8 +225,8 @@ function InstallCard() {
               <em>Instalar app</em> ou <em>Adicionar a tela inicial</em>.
             </li>
             <li>
-              <strong className="text-foreground">PC (Chrome/Edge):</strong> clique no icone de
-              instalar na barra de endereco.
+              <strong className="text-foreground">PC (Chrome/Edge):</strong> clique no ícone de
+              instalar na barra de endereço.
             </li>
           </ul>
         )}
@@ -270,7 +270,7 @@ function DataCard() {
       if (!isValidFinanceData(parsed)) throw new Error("formato")
       if (
         !window.confirm(
-          `Importar ${parsed.transactions.length} transacoes e ${parsed.goals.length} metas? Os dados atuais serao substituidos.`
+          `Importar ${parsed.transactions.length} lançamentos e ${parsed.goals.length} metas? Os dados atuais serão substituídos.`
         )
       )
         return
@@ -283,14 +283,14 @@ function DataCard() {
   }
 
   return (
-    <Card className="border-border bg-card">
+    <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
+        <CardTitle className="flex items-center gap-3 text-[17px] font-semibold text-white [&>svg]:h-10 [&>svg]:w-10 [&>svg]:shrink-0 [&>svg]:rounded-xl [&>svg]:bg-[#12302f] [&>svg]:p-2.5">
           <Database className="h-4 w-4 text-primary" />
           Meus dados
         </CardTitle>
         <CardDescription>
-          {transactions.length} transacoes e {goals.length} metas{" "}
+          {transactions.length} lançamentos e {goals.length} metas{" "}
           {mode === "cloud" ? "salvas na sua conta." : "salvas neste navegador."}
         </CardDescription>
       </CardHeader>
@@ -328,7 +328,7 @@ function DataCard() {
             <AlertDialogHeader>
               <AlertDialogTitle>Carregar dados de exemplo?</AlertDialogTitle>
               <AlertDialogDescription>
-                Seus dados atuais serao substituidos por transacoes e metas de exemplo.
+                Seus dados atuais serão substituídos por lançamentos e metas de exemplo.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -354,9 +354,9 @@ function DataCard() {
             <AlertDialogHeader>
               <AlertDialogTitle>Apagar todos os dados?</AlertDialogTitle>
               <AlertDialogDescription>
-                Todas as transacoes e metas serao excluidas
-                {mode === "cloud" ? " da sua conta, em todos os aparelhos" : ""}. Esta acao nao
-                pode ser desfeita. Faca um backup antes, se quiser.
+                Todos os lançamentos e metas serão excluídos
+                {mode === "cloud" ? " da sua conta, em todos os aparelhos" : ""}. Esta ação não
+                pode ser desfeita. Faça um backup antes, se quiser.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -377,8 +377,8 @@ function DataCard() {
 
 export default function ConfiguracoesPage() {
   return (
-    <div className="mx-auto max-w-3xl p-4 sm:p-6 lg:p-8">
-      <PageHeader title="Configuracoes" description="Conta, dados e instalacao do app" />
+    <div className="mx-auto max-w-3xl px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
+      <PageHeader title="Configurações" description="Conta, dados e instalação do app." />
       <div className="space-y-4 md:space-y-6">
         <AccountCard />
         <PasswordCard />

@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { PRIMARY_BUTTON } from "@/components/dashboard/dash-card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -50,9 +51,9 @@ export function GoalForm({ onSubmit }: GoalFormProps) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button className="gap-2">
-          <Plus className="h-4 w-4" />
-          Nova Meta
+        <Button className={PRIMARY_BUTTON}>
+          <Plus className="h-5 w-5" strokeWidth={2.4} />
+          Nova meta
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">

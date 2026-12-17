@@ -60,3 +60,11 @@ export function DashCardHeader({
     </div>
   )
 }
+
+/** Botao principal (verde-azulado com brilho), igual ao "Recebi". */
+export const PRIMARY_BUTTON =
+  "h-12 gap-2.5 rounded-xl bg-gradient-to-b from-[#2bbfb1] to-[#1f9f94] px-5 text-[15px] font-semibold text-[#03211e] shadow-[0_8px_24px_-10px_rgba(44,196,181,0.7)] hover:from-[#33cbbc] hover:to-[#22aa9e]"
+
+/** Botao secundario (contorno verde-azulado), igual ao "Gastei". */
+export const OUTLINE_BUTTON =
+  "h-11 gap-2 rounded-xl border-[#2bbfb1]/60 bg-[#0a1416] font-semibold text-white hover:border-[#2bbfb1] hover:bg-[#0f2224] hover:text-white dark:border-[#2bbfb1]/60 dark:bg-[#0a1416] dark:hover:bg-[#0f2224]"

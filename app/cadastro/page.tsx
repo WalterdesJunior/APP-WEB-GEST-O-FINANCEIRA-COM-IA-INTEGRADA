@@ -42,10 +42,10 @@ function SignUpForm() {
     e.preventDefault()
     setError(null)
     const fix = suggestEmailFix(email)
-    if (fix) return setError(`Voce quis dizer ${fix}? Corrija o e-mail e tente novamente.`)
+    if (fix) return setError(`Você quis dizer ${fix}? Corrija o e-mail e tente novamente.`)
     const passwordError = validatePassword(password)
     if (passwordError) return setError(passwordError)
-    if (password !== confirm) return setError("As senhas nao conferem.")
+    if (password !== confirm) return setError("As senhas não conferem.")
 
     setLoading(true)
     const { data, error } = await supabase.auth.signUp({
@@ -61,7 +61,7 @@ function SignUpForm() {
     if (error) return setError(translateAuthError(error.message))
     // Supabase devolve usuario sem identidades quando o e-mail ja existe
     if (data.user && data.user.identities?.length === 0) {
-      return setError("Ja existe uma conta com este e-mail.")
+      return setError("Já existe uma conta com este e-mail.")
     }
     if (data.session) {
       // confirmacao de e-mail desativada: ja entra direto
@@ -141,7 +141,7 @@ function SignUpForm() {
           )}
         </p>
       )}
-      <Button type="submit" className="w-full" disabled={loading}>
+      <Button type="submit" className="h-11 w-full rounded-xl text-[15px]" disabled={loading}>
         {loading && <Loader2 className="h-4 w-4 animate-spin" />}
         Criar conta
       </Button>
@@ -156,7 +156,7 @@ export default function CadastroPage() {
       description="Seus dados ficam salvos com seguranca e sincronizados entre PC e celular."
       footer={
         <>
-          Ja tem conta?{" "}
+          Já tem conta?{" "}
           <Link href="/login" className="font-medium text-primary hover:underline">
             Entrar
           </Link>

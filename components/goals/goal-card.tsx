@@ -1,10 +1,10 @@
 "use client"
 
 import { useState } from "react"
-import { Target, Calendar, Plus, Trash2 } from "lucide-react"
-import { Card, CardContent } from "@/components/ui/card"
+import { Calendar, Plus, Trash2, Trophy } from "lucide-react"
+import { DashCard, OUTLINE_BUTTON } from "@/components/dashboard/dash-card"
+import { goalIcon } from "@/components/dashboard/goals-preview"
 import { Button } from "@/components/ui/button"
-import { Progress } from "@/components/ui/progress"
 import { Input } from "@/components/ui/input"
 import {
   Dialog,
@@ -44,41 +44,35 @@ export function GoalCard({ goal, onUpdate, onDelete }: GoalCardProps) {
     setDialogOpen(false)
   }
 
+  const pct = Math.min(Math.max(progress, 0), 100)
+  const Icon = goalIcon(goal.name)
+  const done = progress >= 100
+
   return (
-    <Card className="border-border bg-card overflow-hidden">
-      <div
-        className={cn(
-          "h-1",
-          progress >= 100
-            ? "bg-primary"
-            : progress >= 50
-              ? "bg-chart-3"
-              : "bg-chart-2"
-        )}
-        style={{ width: `${Math.min(progress, 100)}%` }}
-      />
-      <CardContent className="p-4 sm:p-6">
-        <div className="flex items-start justify-between">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10">
-              <Target className="h-6 w-6 text-primary" />
-            </div>
+    <DashCard className="h-full">
+      <div className="flex h-full flex-col p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-4">
+            <span
+              className={cn(
+                "flex h-12 w-12 shrink-0 items-center justify-center rounded-xl",
+                done ? "bg-[#2b2210]" : "bg-[#12302f]"
+              )}
+            >
+              {done ? <Trophy className="h-6 w-6 text-[#f5b04a]" /> : <Icon className="h-6 w-6 text-[#2cc4b5]" />}
+            </span>
             <div className="min-w-0">
-              <h3 className="truncate font-semibold text-foreground">{goal.name}</h3>
-              <div className="flex items-center gap-1 text-sm text-muted-foreground">
+              <h3 className="truncate text-[17px] font-semibold text-white">{goal.name}</h3>
+              <p className="flex items-center gap-1.5 text-[13px] text-[#b4bfc1]">
                 <Calendar className="h-3.5 w-3.5" />
-                <span>
-                  {daysRemaining > 0
-                    ? `${daysRemaining} dias restantes`
-                    : "Prazo encerrado"}
-                </span>
-              </div>
+                {done ? "Meta concluída!" : daysRemaining > 0 ? `${daysRemaining} dias restantes` : "Prazo encerrado"}
+              </p>
             </div>
           </div>
           <Button
             variant="ghost"
             size="icon"
-            className="text-muted-foreground hover:text-destructive"
+            className="h-9 w-9 shrink-0 text-[#8e9a9c] hover:bg-white/5 hover:text-[#ff5b6a]"
             onClick={() => onDelete(goal.id)}
           >
             <Trash2 className="h-4 w-4" />
@@ -86,53 +80,50 @@ export function GoalCard({ goal, onUpdate, onDelete }: GoalCardProps) {
           </Button>
         </div>
 
-        <div className="mt-6">
-          <div className="mb-2 flex justify-between text-sm">
-            <span className="text-muted-foreground">Progresso</span>
-            <span className="font-medium text-foreground">
-              {progress.toFixed(0)}%
-            </span>
-          </div>
-          <Progress
-            value={Math.min(progress, 100)}
-            className="h-3"
+        <div className="mt-6 flex items-end justify-between">
+          <p className="text-[28px] font-bold leading-none tracking-tight text-white">{Math.round(progress)}%</p>
+          <p className="text-[13px] text-[#b4bfc1]">
+            {formatCurrency(goal.currentAmount)} / {formatCurrency(goal.targetAmount)}
+          </p>
+        </div>
+        <div
+          className="mt-3 h-2.5 overflow-hidden rounded-full bg-[#1b2629]"
+          role="progressbar"
+          aria-valuenow={Math.round(pct)}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label={`Progresso de ${goal.name}`}
+        >
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-[#1a9a90] to-[#2cc4b5]"
+            style={{ width: `${pct}%` }}
           />
         </div>
 
-        <div className="mt-4 flex justify-between">
-          <div>
-            <p className="text-xs text-muted-foreground">Atual</p>
-            <p className="text-lg font-semibold text-primary">
-              {formatCurrency(goal.currentAmount)}
-            </p>
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          <div className="rounded-xl bg-[#111a1c] px-3.5 py-3">
+            <p className="text-xs text-[#b4bfc1]">Guardado</p>
+            <p className="truncate text-base font-semibold text-[#2cc4b5]">{formatCurrency(goal.currentAmount)}</p>
           </div>
-          <div className="text-right">
-            <p className="text-xs text-muted-foreground">Meta</p>
-            <p className="text-lg font-semibold text-foreground">
-              {formatCurrency(goal.targetAmount)}
+          <div className="rounded-xl bg-[#111a1c] px-3.5 py-3">
+            <p className="text-xs text-[#b4bfc1]">{remaining > 0 ? "Faltam" : "Meta"}</p>
+            <p className="truncate text-base font-semibold text-white">
+              {formatCurrency(remaining > 0 ? remaining : goal.targetAmount)}
             </p>
           </div>
         </div>
 
-        {remaining > 0 && (
-          <div className="mt-4 rounded-lg bg-secondary/50 p-3">
-            <p className="text-xs text-muted-foreground">Faltam</p>
-            <p className="text-sm font-medium text-foreground">
-              {formatCurrency(remaining)}
-            </p>
-          </div>
-        )}
-
+        <div className="mt-auto pt-5">
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
-            <Button className="mt-4 w-full gap-2" variant="outline">
+            <Button className={cn("w-full", OUTLINE_BUTTON)} variant="outline">
               <Plus className="h-4 w-4" />
               Depositar
             </Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-sm">
             <DialogHeader>
-              <DialogTitle>Adicionar ao {goal.name}</DialogTitle>
+              <DialogTitle>Guardar em {goal.name}</DialogTitle>
             </DialogHeader>
             <form onSubmit={handleDeposit} className="space-y-4">
               <Input
@@ -161,7 +152,8 @@ export function GoalCard({ goal, onUpdate, onDelete }: GoalCardProps) {
             </form>
           </DialogContent>
         </Dialog>
-      </CardContent>
-    </Card>
+        </div>
+      </div>
+    </DashCard>
   )
 }

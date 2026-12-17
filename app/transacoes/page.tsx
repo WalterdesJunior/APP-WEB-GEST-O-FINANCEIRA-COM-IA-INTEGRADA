@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { Search } from "lucide-react"
+import { ArrowDown, ArrowUp, PieChart, Search, WalletCards, type LucideIcon } from "lucide-react"
 import { toast } from "sonner"
 import { PageHeader } from "@/components/layout/page-header"
 import { MonthPicker } from "@/components/month/month-picker"
@@ -10,7 +10,8 @@ import { TransactionList, isPaid } from "@/components/transactions/transaction-l
 import { PendingChecklist } from "@/components/transactions/pending-checklist"
 import { walletFor } from "@/lib/wallet"
 import { Input } from "@/components/ui/input"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { DashCard } from "@/components/dashboard/dash-card"
+import { StatCard, TONES } from "@/components/dashboard/stat-card"
 import type { Transaction } from "@/lib/types"
 import { useFinance } from "@/lib/finance-context"
 import { useMonth } from "@/lib/month-context"
@@ -20,6 +21,37 @@ import { cn } from "@/lib/utils"
 
 const sum = (list: Transaction[]) => list.reduce((s, t) => s + t.amount, 0)
 
+
+function SectionHeader({
+  icon: Icon,
+  tone,
+  title,
+  total,
+}: {
+  icon: LucideIcon
+  tone: "income" | "expense"
+  title: string
+  total: string
+}) {
+  return (
+    <header className="mb-3 flex items-center justify-between gap-3">
+      <h2 className="flex items-center gap-3 text-[17px] font-semibold text-white">
+        <span className={cn("flex h-9 w-9 items-center justify-center rounded-full", TONES[tone])}>
+          <Icon className="h-[18px] w-[18px]" strokeWidth={2.4} />
+        </span>
+        {title}
+      </h2>
+      <span
+        className={cn(
+          "whitespace-nowrap text-base font-bold",
+          tone === "income" ? "text-[#2cc4b5]" : "text-[#ff5b6a]"
+        )}
+      >
+        {total}
+      </span>
+    </header>
+  )
+}
 
 export default function MesPage() {
   const {
@@ -90,7 +122,7 @@ export default function MesPage() {
   const emptyMonth = monthTx.length === 0
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
+    <div className="mx-auto max-w-[1360px] px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
       <PageHeader
         title="Controle do mês"
         description="Anote a renda e as contas do mês e marque quando pagar."
@@ -108,132 +140,118 @@ export default function MesPage() {
         }
       />
 
-      <Card className="mb-6 gap-3 border-border bg-card py-4 sm:py-5" data-testid="month-summary">
-        <CardContent className="space-y-4 px-4 sm:px-6">
-          <div data-testid="wallet">
-            <p className="text-sm text-muted-foreground">Na carteira</p>
-            <p
-              className={cn(
-                "text-3xl font-bold tracking-tight sm:text-4xl",
-                w.wallet < 0 ? "text-destructive" : "text-foreground"
-              )}
-              data-testid="wallet-total"
-            >
-              {formatCurrency(w.wallet)}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Veio de {prevName}: {formatCurrency(w.carried)}. So conta o que voce ja marcou.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 border-t border-border pt-3">
-            <div className="min-w-0">
-              <p className="text-xs text-muted-foreground">Ja entrou</p>
-              <p className="truncate text-lg font-bold text-primary sm:text-xl" data-testid="month-income">
-                {formatCurrency(w.receivedIn)}
-              </p>
-              <p className="truncate text-xs text-muted-foreground">de {formatCurrency(totalIncome)} previsto</p>
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs text-muted-foreground">Ja saiu</p>
-              <p className="truncate text-lg font-bold text-destructive sm:text-xl" data-testid="month-expenses">
-                {formatCurrency(w.paidOut)}
-              </p>
-              <p className="truncate text-xs text-muted-foreground">de {formatCurrency(totalExpenses)} previsto</p>
-            </div>
-          </div>
-
-          {spentPct !== null && (
-            <div className="space-y-1.5">
-              <div className="flex justify-between text-xs">
-                <span className="text-muted-foreground">Porcentagem da renda gasta (previsto)</span>
-                <span
-                  className={cn(
-                    "font-semibold",
-                    spentPct > 100 ? "text-destructive" : spentPct > 80 ? "text-amber-400" : "text-primary"
-                  )}
-                  data-testid="spent-pct"
-                >
-                  {spentPct.toFixed(0)}%
-                </span>
-              </div>
-              <div className="h-2 overflow-hidden rounded-full bg-secondary">
-                <div
-                  className={cn(
-                    "h-full rounded-full",
-                    spentPct > 100 ? "bg-destructive" : spentPct > 80 ? "bg-amber-400" : "bg-primary"
-                  )}
-                  style={{ width: `${Math.min(spentPct, 100)}%` }}
-                />
-              </div>
-            </div>
-          )}
-
-          {w.pending.length > 0 && (
-            <p
-              className="flex justify-between gap-2 border-t border-border pt-3 text-sm text-muted-foreground"
-              data-testid="forecast"
-            >
-              <span>Se tudo do checklist for marcado, fica</span>
-              <span className={cn("font-semibold", w.forecast < 0 ? "text-destructive" : "text-foreground")}>
-                {formatCurrency(w.forecast)}
-              </span>
-            </p>
-          )}
-        </CardContent>
-      </Card>
+      <div className="mb-5 grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4" data-testid="month-summary">
+        <StatCard
+          className="col-span-2 xl:col-span-1"
+          icon={WalletCards}
+          label="Na carteira"
+          value={formatCurrency(w.wallet)}
+          valueClass={w.wallet < 0 ? "text-[#ff6b78]" : "text-white"}
+          testId="wallet-total"
+          note={`Veio de ${prevName}: ${formatCurrency(w.carried)}. Só conta o que você já marcou.`}
+        />
+        <StatCard
+          icon={ArrowDown}
+          tone="income"
+          label="Já entrou"
+          value={formatCurrency(w.receivedIn)}
+          valueClass="text-[#2cc4b5]"
+          testId="month-income"
+          note={`de ${formatCurrency(totalIncome)} previsto`}
+          progress={totalIncome > 0 ? (w.receivedIn / totalIncome) * 100 : 0}
+        />
+        <StatCard
+          icon={ArrowUp}
+          tone="expense"
+          label="Já saiu"
+          value={formatCurrency(w.paidOut)}
+          valueClass="text-[#ff5b6a]"
+          testId="month-expenses"
+          note={`de ${formatCurrency(totalExpenses)} previsto`}
+          progress={totalExpenses > 0 ? (w.paidOut / totalExpenses) * 100 : 0}
+        />
+        <StatCard
+          className="col-span-2 xl:col-span-1"
+          icon={PieChart}
+          label="Renda gasta (previsto)"
+          value={spentPct === null ? "—" : `${spentPct.toFixed(0)}%`}
+          valueClass={spentPct !== null && spentPct > 100 ? "text-[#ff6b78]" : "text-white"}
+          testId="spent-pct"
+          note={
+            w.pending.length > 0
+              ? `Se tudo for marcado, fica com ${formatCurrency(w.forecast)}`
+              : `Tudo marcado! Fecha o mês com ${formatCurrency(w.forecast)}`
+          }
+          noteTestId="forecast"
+          progress={spentPct ?? 0}
+          progressClass={
+            spentPct !== null && spentPct > 100
+              ? "bg-[#ef4b5a]"
+              : spentPct !== null && spentPct > 80
+              ? "bg-[#f5b04a]"
+              : undefined
+          }
+        />
+      </div>
 
       <PendingChecklist items={w.pending} onCheck={handleCheck} />
 
       {!emptyMonth && (
-        <div className="relative mb-4">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <div className="relative mb-5">
+          <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#8e9a9c]" />
           <Input
-            placeholder="Buscar neste mes..."
-            className="pl-10"
+            placeholder="Buscar neste mês..."
+            aria-label="Buscar neste mês"
+            className="h-12 rounded-xl border-white/[0.08] bg-[#0b1214] pl-12 text-[15px] dark:bg-[#0b1214]"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className="min-w-0">
-          <header className="mb-2 flex items-baseline justify-between">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-primary">Renda mensal</h2>
-            <span className="text-sm font-semibold text-primary">{formatCurrency(sum(incomes))}</span>
-          </header>
-          <TransactionList
-            transactions={incomes}
-            onDelete={handleDelete}
-            onDeleteGroup={handleDeleteGroup}
-            onTogglePaid={handleTogglePaid}
-            onEdit={setEditing}
-            emptyText={term ? "Nada encontrado" : 'Nenhuma entrada. Toque em "Recebi" para anotar.'}
-          />
-        </section>
+      <div className="grid items-start gap-5 xl:grid-cols-2">
+        <DashCard className="min-w-0">
+          <div className="p-4 sm:p-5">
+            <SectionHeader
+              icon={ArrowDown}
+              tone="income"
+              title="Renda do mês"
+              total={formatCurrency(sum(incomes))}
+            />
+            <TransactionList
+              transactions={incomes}
+              onDelete={handleDelete}
+              onDeleteGroup={handleDeleteGroup}
+              onTogglePaid={handleTogglePaid}
+              onEdit={setEditing}
+              emptyText={term ? "Nada encontrado" : 'Nenhuma entrada. Toque em "Recebi" para anotar.'}
+            />
+          </div>
+        </DashCard>
 
-        <section className="min-w-0">
-          <header className="mb-2 flex items-baseline justify-between">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-destructive">
-              Despesas mensais
-            </h2>
-            <span className="text-sm font-semibold text-destructive">{formatCurrency(sum(expenses))}</span>
-          </header>
-          <TransactionList
-            transactions={expenses}
-            onDelete={handleDelete}
-            onDeleteGroup={handleDeleteGroup}
-            onTogglePaid={handleTogglePaid}
-            onEdit={setEditing}
-            emptyText={term ? "Nada encontrado" : 'Nenhuma conta. Toque em "Gastei" para anotar.'}
-          />
-        </section>
+        <DashCard className="min-w-0">
+          <div className="p-4 sm:p-5">
+            <SectionHeader
+              icon={ArrowUp}
+              tone="expense"
+              title="Despesas do mês"
+              total={formatCurrency(sum(expenses))}
+            />
+            <TransactionList
+              transactions={expenses}
+              onDelete={handleDelete}
+              onDeleteGroup={handleDeleteGroup}
+              onTogglePaid={handleTogglePaid}
+              onEdit={setEditing}
+              emptyText={term ? "Nada encontrado" : 'Nenhuma conta. Toque em "Gastei" para anotar.'}
+            />
+          </div>
+        </DashCard>
       </div>
 
       {emptyMonth && (
-        <p className="mt-6 text-center text-sm text-muted-foreground">
-          Nada lancado em {monthLabel(month)} ainda.
+        <p className="mt-6 text-center text-sm text-[#b4bfc1]">
+          Nada lançado em {monthLabel(month)} ainda.
         </p>
       )}
     </div>
