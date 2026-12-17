@@ -38,6 +38,8 @@ export function translateAuthError(message: string): string {
   const m = message.toLowerCase()
   if (m.includes("invalid login credentials")) return "E-mail ou senha incorretos."
   if (m.includes("email not confirmed")) return "Confirme seu e-mail antes de entrar. Verifique sua caixa de entrada."
+  if (m.includes("signups not allowed") || m.includes("signup is disabled") || m.includes("signups are disabled"))
+    return "Novos cadastros estao fechados. Peca acesso ao administrador do app."
   if (m.includes("user already registered")) return "Ja existe uma conta com este e-mail."
   if (m.includes("password should be at least") || m.includes("weak password") || m.includes("password should contain"))
     return "Senha fraca. Use no minimo 8 caracteres, com letras e numeros."

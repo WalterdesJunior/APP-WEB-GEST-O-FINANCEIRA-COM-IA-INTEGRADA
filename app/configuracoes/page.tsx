@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react"
 import {
+  KeyRound,
   Cloud,
   Download,
   HardDrive,
@@ -34,6 +35,8 @@ import { useAuth } from "@/lib/auth-context"
 import { isValidFinanceData, useFinance } from "@/lib/finance-context"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import { todayISO } from "@/lib/store"
+import { PASSWORD_HINT, PASSWORD_MIN_LENGTH, validatePassword } from "@/lib/password"
+import { translateAuthError } from "@/components/auth/auth-card"
 
 function AccountCard() {
   const { enabled, user, displayName, signOut } = useAuth()
@@ -105,6 +108,83 @@ function AccountCard() {
           <LogOut className="h-4 w-4" />
           Sair da conta
         </Button>
+      </CardContent>
+    </Card>
+  )
+}
+
+function PasswordCard() {
+  const { enabled, user } = useAuth()
+  const [password, setPassword] = useState("")
+  const [confirm, setConfirm] = useState("")
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  if (!enabled || !user) return null
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError(null)
+    const passwordError = validatePassword(password)
+    if (passwordError) return setError(passwordError)
+    if (password !== confirm) return setError("As senhas nao conferem.")
+    const supabase = getSupabaseBrowserClient()
+    if (!supabase) return
+    setSaving(true)
+    const { error } = await supabase.auth.updateUser({ password })
+    setSaving(false)
+    if (error) return setError(translateAuthError(error.message))
+    setPassword("")
+    setConfirm("")
+    toast.success("Senha alterada")
+  }
+
+  return (
+    <Card className="border-border bg-card">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-base">
+          <KeyRound className="h-4 w-4 text-primary" />
+          Alterar senha
+        </CardTitle>
+        <CardDescription>{PASSWORD_HINT}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="new-password">Nova senha</Label>
+              <Input
+                id="new-password"
+                type="password"
+                autoComplete="new-password"
+                minLength={PASSWORD_MIN_LENGTH}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="confirm-password">Confirmar nova senha</Label>
+              <Input
+                id="confirm-password"
+                type="password"
+                autoComplete="new-password"
+                value={confirm}
+                onChange={(e) => setConfirm(e.target.value)}
+                required
+              />
+            </div>
+          </div>
+          {error && (
+            <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+              {error}
+            </p>
+          )}
+          <Button type="submit" className="w-full sm:w-auto" disabled={saving}>
+            {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+            Salvar nova senha
+          </Button>
+        </form>
       </CardContent>
     </Card>
   )
@@ -301,6 +381,7 @@ export default function ConfiguracoesPage() {
       <PageHeader title="Configuracoes" description="Conta, dados e instalacao do app" />
       <div className="space-y-4 md:space-y-6">
         <AccountCard />
+        <PasswordCard />
         <DataCard />
         <InstallCard />
       </div>
