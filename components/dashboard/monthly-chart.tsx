@@ -143,7 +143,8 @@ export function MonthlyChart({ data, selected, onSelect }: MonthlyChartProps) {
         </div>
 
         {/* Mesmos dados em tabela, para leitores de tela */}
-        <table className="sr-only">
+        <div className="sr-only">
+        <table>
           <caption>Renda e despesas por mês</caption>
           <thead>
             <tr>
@@ -162,6 +163,7 @@ export function MonthlyChart({ data, selected, onSelect }: MonthlyChartProps) {
             ))}
           </tbody>
         </table>
+        </div>
       </div>
     </DashCard>
   )
