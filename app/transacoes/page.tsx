@@ -7,6 +7,8 @@ import { PageHeader } from "@/components/layout/page-header"
 import { MonthPicker } from "@/components/month/month-picker"
 import { TransactionForm } from "@/components/transactions/transaction-form"
 import { TransactionList, isPaid } from "@/components/transactions/transaction-list"
+import { PendingChecklist } from "@/components/transactions/pending-checklist"
+import { walletFor } from "@/lib/wallet"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import type { Transaction } from "@/lib/types"
@@ -17,6 +19,22 @@ import { formatCurrency } from "@/lib/store"
 import { cn } from "@/lib/utils"
 
 const sum = (list: Transaction[]) => list.reduce((s, t) => s + t.amount, 0)
+
+function Row({ label, value, tone }: { label: string; value: number; tone?: "income" | "expense" }) {
+  return (
+    <div className="flex justify-between gap-2">
+      <span className="text-muted-foreground">{label}</span>
+      <span
+        className={cn(
+          "font-medium",
+          tone === "income" ? "text-primary" : tone === "expense" || value < 0 ? "text-destructive" : "text-foreground"
+        )}
+      >
+        {formatCurrency(value)}
+      </span>
+    </div>
+  )
+}
 
 export default function MesPage() {
   const {
@@ -49,19 +67,9 @@ export default function MesPage() {
   const totalExpenses = sum(allExpenses)
   const balance = totalIncome - totalExpenses
   const spentPct = totalIncome > 0 ? (totalExpenses / totalIncome) * 100 : null
-  // Carteira: o que sobrou dos meses anteriores passa para este mes
-  const carried = useMemo(
-    () =>
-      transactions
-        .filter((t) => monthOf(t.date) < month)
-        .reduce((s, t) => s + (t.type === "income" ? t.amount : -t.amount), 0),
-    [transactions, month]
-  )
-  const wallet = carried + balance
+  // Carteira: so conta o que foi marcado; o resto fica no checklist
+  const w = useMemo(() => walletFor(transactions, month), [transactions, month])
   const prevName = monthLabel(shiftMonth(month, -1)).split(" ")[0]
-  const monthName = monthLabel(month).split(" ")[0]
-  const toPay = allExpenses.filter((t) => !isPaid(t))
-  const toReceive = allIncome.filter((t) => !isPaid(t))
 
   const undoToast = (title: string, description: string, removed: Transaction[]) => {
     toast(title, {
@@ -83,6 +91,16 @@ export default function MesPage() {
   }
 
   const handleTogglePaid = (t: Transaction) => setPaid(t.id, !isPaid(t))
+
+  const handleCheck = (t: Transaction) => {
+    setPaid(t.id, true)
+    toast.success(
+      t.type === "income"
+        ? `${t.description}: entrou na carteira`
+        : `${t.description}: pago, saiu da carteira`,
+      { action: { label: "Desfazer", onClick: () => setPaid(t.id, false) } }
+    )
+  }
 
   const emptyMonth = monthTx.length === 0
 
@@ -152,49 +170,29 @@ export default function MesPage() {
           )}
 
           <div className="space-y-1.5 border-t border-border pt-3 text-sm" data-testid="wallet">
-            <div className="flex justify-between gap-2">
-              <span className="text-muted-foreground">Veio de {prevName}</span>
-              <span className={cn("font-medium", carried < 0 ? "text-destructive" : "text-foreground")}>
-                {formatCurrency(carried)}
-              </span>
-            </div>
-            <div className="flex justify-between gap-2">
-              <span className="text-muted-foreground">+ Saldo de {monthName}</span>
-              <span className={cn("font-medium", balance < 0 ? "text-destructive" : "text-foreground")}>
-                {formatCurrency(balance)}
-              </span>
-            </div>
-            <div className="flex justify-between gap-2 text-base">
-              <span className="font-semibold text-foreground">Na carteira no fim do mes</span>
+            <Row label={`Veio de ${prevName}`} value={w.carried} />
+            <Row label="Ja entrou" value={w.receivedIn} tone="income" />
+            <Row label="Ja saiu" value={-w.paidOut} tone="expense" />
+            <div className="flex justify-between gap-2 border-t border-border pt-1.5 text-base">
+              <span className="font-semibold text-foreground">Na carteira</span>
               <span
-                className={cn("font-bold", wallet < 0 ? "text-destructive" : "text-primary")}
+                className={cn("font-bold", w.wallet < 0 ? "text-destructive" : "text-primary")}
                 data-testid="wallet-total"
               >
-                {formatCurrency(wallet)}
+                {formatCurrency(w.wallet)}
               </span>
             </div>
+            {w.pending.length > 0 && (
+              <p className="flex justify-between gap-2 text-xs text-muted-foreground" data-testid="forecast">
+                <span>Se tudo do checklist for marcado, fica</span>
+                <span className="font-medium text-foreground">{formatCurrency(w.forecast)}</span>
+              </p>
+            )}
           </div>
-
-          {(toPay.length > 0 || toReceive.length > 0) && (
-            <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-border pt-3 text-xs sm:text-sm">
-              {toPay.length > 0 && (
-                <p data-testid="to-pay">
-                  <span className="text-muted-foreground">Falta pagar: </span>
-                  <span className="font-semibold text-amber-400">
-                    {formatCurrency(sum(toPay))} ({toPay.length} {toPay.length === 1 ? "conta" : "contas"})
-                  </span>
-                </p>
-              )}
-              {toReceive.length > 0 && (
-                <p>
-                  <span className="text-muted-foreground">Falta receber: </span>
-                  <span className="font-semibold text-foreground">{formatCurrency(sum(toReceive))}</span>
-                </p>
-              )}
-            </div>
-          )}
         </CardContent>
       </Card>
+
+      <PendingChecklist items={w.pending} onCheck={handleCheck} />
 
       {!emptyMonth && (
         <div className="relative mb-4">

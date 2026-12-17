@@ -12,6 +12,7 @@ import { MonthPicker } from "@/components/month/month-picker"
 import { TransactionForm } from "@/components/transactions/transaction-form"
 import { useFinance } from "@/lib/finance-context"
 import { useMonth } from "@/lib/month-context"
+import { walletFor } from "@/lib/wallet"
 import { monthLabel, monthOf, monthShortLabel, shiftMonth } from "@/lib/month"
 import {
   calculateBalance,
@@ -28,14 +29,12 @@ export default function DashboardPage() {
 
   const summary = useMemo(() => {
     const monthTx = transactions.filter((t) => monthOf(t.date) === month)
-    // Tudo o que entrou e saiu ate o fim do mes escolhido
-    const untilMonth = transactions.filter((t) => monthOf(t.date) <= month)
     return {
       monthTx,
       balance: calculateBalance(monthTx),
       income: calculateTotalIncome(monthTx),
       expenses: calculateTotalExpenses(monthTx),
-      accumulated: calculateBalance(untilMonth),
+      wallet: walletFor(transactions, month),
       byCategory: getExpensesByCategory(monthTx),
       // 2 meses antes e 3 depois do mes escolhido (mostra as contas ja anotadas)
       monthly: Array.from({ length: 6 }, (_, i): MonthBar => {
@@ -48,9 +47,6 @@ export default function DashboardPage() {
           expenses: calculateTotalExpenses(tx),
         }
       }),
-      toPay: monthTx
-        .filter((t) => t.type === "expense" && t.paid === false)
-        .reduce((s, t) => s + t.amount, 0),
       insights: generateInsights(monthTx, goals),
     }
   }, [transactions, goals, month])
@@ -74,8 +70,10 @@ export default function DashboardPage() {
             balance={summary.balance}
             income={summary.income}
             expenses={summary.expenses}
-            footnote={`Na carteira no fim de ${name}: ${formatCurrency(summary.accumulated)}${
-              summary.toPay > 0 ? ` · Falta pagar: ${formatCurrency(summary.toPay)}` : ""
+            footnote={`Na carteira: ${formatCurrency(summary.wallet.wallet)}${
+              summary.wallet.pending.length > 0
+                ? ` · ${summary.wallet.pending.length} para marcar no checklist`
+                : ""
             }`}
           />
         </div>

@@ -1,3 +1,4 @@
+import { walletFor } from "./wallet"
 import { categoryLabels, type CategoryType, type Goal, type Insight, type Transaction } from "./types"
 
 // Mock data inicial
@@ -380,7 +381,6 @@ export function buildFinancialSummary(transactions: Transaction[], goals: Goal[]
   const today = todayISO()
   const thisMonth = today.slice(0, 7)
   const monthTx = transactions.filter((t) => t.date.slice(0, 7) === thisMonth)
-  const pastTx = transactions.filter((t) => t.date <= today)
 
   const income = calculateTotalIncome(monthTx)
   const expenses = calculateTotalExpenses(monthTx)
@@ -428,7 +428,9 @@ export function buildFinancialSummary(transactions: Transaction[], goals: Goal[]
         .slice(0, 15)
         .join("; ") || "nenhuma"
     }`,
-    `Saldo acumulado ate hoje: ${formatCurrency(calculateBalance(pastTx))}`,
+    `Na carteira agora (so o que ja foi marcado como pago/recebido): ${formatCurrency(
+      walletFor(transactions, thisMonth).wallet
+    )}`,
     `Ja lancado nos proximos meses: ${upcoming.join("; ") || "nada"}`,
     `Compras parceladas ainda em andamento: ${activeInstallments}`,
     `Metas: ${goalsText || "nenhuma"}`,
