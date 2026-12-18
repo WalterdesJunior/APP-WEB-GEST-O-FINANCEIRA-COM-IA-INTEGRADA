@@ -2,7 +2,8 @@
  * Alguns modelos do Workers AI (ex.: Mistral) mandam cada pedaco da resposta
  * em dois formatos no mesmo evento: { response: "Oi", choices: [{ delta: { content: "Oi" } }] }.
  * O workers-ai-provider le os dois e o texto aparece duplicado ("OiOi").
- * Este involucro deixa so o "response" quando os dois vem juntos.
+ * Este involucro deixa so o "response" quando os dois vem juntos (inclusive quando
+ * o "response" vem como numero, o que acontece com digitos).
  */
 
 /** Corrige um evento SSE ("data: {...}"). Exportado para teste. */
@@ -13,7 +14,9 @@ export function dedupeSseLine(line: string): string {
   try {
     const event = JSON.parse(payload)
     const delta = event?.choices?.[0]?.delta
-    if (typeof event?.response === "string" && event.response !== "" && delta && "content" in delta) {
+    // "response" pode vir como numero (ex.: 7) quando o pedaco e um digito
+    const response = event?.response
+    if (response != null && response !== "" && delta && "content" in delta) {
       delete delta.content
       return `data: ${JSON.stringify(event)}`
     }
